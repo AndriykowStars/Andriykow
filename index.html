@@ -186,8 +186,8 @@ $('spin').onclick = () => {
 render();
 setInterval(render, 1000);
 
-const BOT = '';     // ім'я бота без @
-const SERVER = '';  // адреса Cloudflare Worker
+const BOT = 'Andriykow_Bot';
+const SERVER = 'https://andriykow.apartemlitsey1.workers.dev';
 $('invite').onclick = () => {
   const id = tg?.initDataUnsafe?.user?.id;
   if (!BOT || !SERVER || !id) { $('friends').textContent = 'Запрошення ще не підключені.'; return; }
