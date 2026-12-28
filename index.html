@@ -1,0 +1,652 @@
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Троянди</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: #1e1f22;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 68px 16px 86px;
+    }
+
+    .currency-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 999px;
+      padding: 6px 6px 6px 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      z-index: 15;
+    }
+
+    .rose-count {
+      font-size: 16px;
+      font-weight: 600;
+      min-width: 18px;
+      text-align: center;
+      color: #f3f4f6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plus-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: #4b4f57;
+      color: #ffffff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .plus-btn:active {
+      background: #5c616b;
+    }
+
+    .page {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .card {
+      width: 100%;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 16px;
+      padding: 20px 18px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .card + .card {
+      margin-top: 14px;
+    }
+
+    .case-icon {
+      font-size: 50px;
+      line-height: 1;
+      margin-bottom: 10px;
+      transition: transform 0.12s ease;
+    }
+
+    .case-icon.spinning,
+    .case-bear-img.spinning {
+      animation: shake 0.18s infinite alternate;
+    }
+
+    @keyframes shake {
+      from { transform: rotate(-6deg) scale(1.04); }
+      to { transform: rotate(6deg) scale(1.04); }
+    }
+
+    .case-bear-img {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid #3f4248;
+      margin: 0 auto 10px;
+      display: block;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 4px;
+      color: #f9fafb;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      margin: 0 0 12px;
+    }
+
+    .result-text {
+      min-height: 24px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f3f4f6;
+      margin-bottom: 10px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      background: #4b4f57;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 12px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-btn:active {
+      background: #5c616b;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      background: #1e1f22;
+      color: #f3f4f6;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:active {
+      background: #383b42;
+    }
+
+    /* Tasks */
+    .task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .task-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .task-desc {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .task-reward-slot {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f3f4f6;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 6px;
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+
+    .adsgram-task-card {
+      display: block;
+      margin-top: 8px;
+      --adsgram-task-font-size: 13px;
+      --adsgram-task-icon-size: 38px;
+      --adsgram-task-icon-title-gap: 10px;
+      --adsgram-task-icon-border-radius: 10px;
+      --adsgram-task-button-width: 82px;
+    }
+
+    .task-btn-slot {
+      background: #4b4f57;
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .task-btn-slot.claim {
+      background: #d99b26;
+      color: #1e1f22;
+    }
+
+    .task-btn-slot.done {
+      background: #383b42;
+      color: #9ca3af;
+      cursor: default;
+    }
+
+    /* Wheel Page */
+    .prize-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .prize-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prize-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+    }
+
+    .prize-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .prize-val {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 6px auto 14px;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 15px solid #f9fafb;
+      z-index: 3;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+    }
+
+    .wheel-canvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #2b2d31;
+      border: 2px solid #3f4248;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .wheel-center img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+    }
+
+    .bet-box {
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .bet-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #d1d5db;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bet-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #3f4248;
+      border-radius: 8px;
+      background: #2b2d31;
+      color: #f3f4f6;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .bet-slider {
+      flex: 1;
+      accent-color: #d99b26;
+      cursor: pointer;
+    }
+
+    /* Inventory Page */
+    .inv-empty {
+      font-size: 14px;
+      color: #9ca3af;
+      padding: 18px 0 8px;
+    }
+
+    .inv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .inv-item {
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .inv-item-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .inv-item-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .inv-item-status {
+      font-size: 11px;
+      color: #d99b26;
+      margin-top: 2px;
+    }
+
+    .inv-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+    }
+
+    .inv-btn {
+      border: 1px solid #3f4248;
+      border-radius: 8px;
+      background: #2b2d31;
+      color: #f3f4f6;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 8px;
+      cursor: pointer;
+    }
+
+    .inv-btn:active {
+      background: #383b42;
+    }
+
+    .inv-btn.primary {
+      background: #4b4f57;
+      border-color: #5c616b;
+      color: #ffffff;
+    }
+
+    .inv-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Promo & Friends Page */
+    .field-input {
+      width: 100%;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      background: #1e1f22;
+      color: #f3f4f6;
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: #6b7280;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+
+    .promo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .promo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .promo-code {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f3f4f6;
+      letter-spacing: 0.4px;
+    }
+
+    .promo-meta {
+      font-size: 11px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .promo-del {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 999px;
+      padding: 5px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      z-index: 15;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-btn.active {
+      background: #4b4f57;
+      color: #ffffff;
+    }
+
+    /* Shop Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 25;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 300px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .offer {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 12px 0 18px;
+      color: #f9fafb;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Правий верхній куток: кількість троянд і кнопка + -->
+  <div class="currency-bar">
+    <span aria-hidden="true">🌹</span>
+    <span id="roseCount" class="rose-count">0</span>
+    <button id="openModalBtn" class="plus-btn" type="button" aria-label="Купити троянду">+</button>
+  </div>
+
+  <!-- Сторінка 1: Кейси та завдання -->
+  <section id="pageCase" class="page active" aria-label="Кейси та завдання">
+    <div class="card">
+      <div id="caseIcon" class="case-icon" aria-hidden="true">🎁</div>
+      <h1 class="title">Безкоштовний кейс</h1>
+      <p class="subtitle">Раз на 24 год · від 1 до 10 🌹</p>
+      <div id="caseResult" class="result-text"></div>
+      <button id="openCaseBtn" class="action-btn" type="button">Відкрити</button>
+    </div>
+
+    <div class="card">
+      <img id="paidCaseIcon" class="case-bear-img" src="data:image/jpeg;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
