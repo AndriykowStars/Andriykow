@@ -1,0 +1,807 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Троянди</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: #1e1f22;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 68px 16px 86px;
+    }
+
+    .currency-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 999px;
+      padding: 6px 6px 6px 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      z-index: 15;
+    }
+
+    .rose-count {
+      font-size: 16px;
+      font-weight: 600;
+      min-width: 18px;
+      text-align: center;
+      color: #f3f4f6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plus-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: #4b4f57;
+      color: #ffffff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .plus-btn:active {
+      background: #5c616b;
+    }
+
+    .page {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .card {
+      width: 100%;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 16px;
+      padding: 20px 18px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .card + .card {
+      margin-top: 14px;
+    }
+
+    .case-icon {
+      font-size: 50px;
+      line-height: 1;
+      margin-bottom: 10px;
+      transition: transform 0.12s ease;
+    }
+
+    .case-icon.spinning,
+    .case-bear-img.spinning {
+      animation: shake 0.18s infinite alternate;
+    }
+
+    @keyframes shake {
+      from { transform: rotate(-6deg) scale(1.04); }
+      to { transform: rotate(6deg) scale(1.04); }
+    }
+
+    .case-bear-img {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid #3f4248;
+      margin: 0 auto 10px;
+      display: block;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 4px;
+      color: #f9fafb;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      margin: 0 0 12px;
+    }
+
+    .result-text {
+      min-height: 24px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f3f4f6;
+      margin-bottom: 10px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      background: #4b4f57;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 12px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-btn:active {
+      background: #5c616b;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      background: #1e1f22;
+      color: #f3f4f6;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:active {
+      background: #383b42;
+    }
+
+    /* Tasks */
+    .task-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .task-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .task-desc {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .task-reward-slot {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f3f4f6;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 6px;
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+
+    .adsgram-task-card {
+      display: block;
+      margin-top: 8px;
+      --adsgram-task-font-size: 13px;
+      --adsgram-task-icon-size: 38px;
+      --adsgram-task-icon-title-gap: 10px;
+      --adsgram-task-icon-border-radius: 10px;
+      --adsgram-task-button-width: 82px;
+    }
+
+    .task-btn-slot {
+      background: #4b4f57;
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .task-btn-slot.claim {
+      background: #d99b26;
+      color: #1e1f22;
+    }
+
+    .task-btn-slot.done {
+      background: #383b42;
+      color: #9ca3af;
+      cursor: default;
+    }
+
+    /* Wheel Page */
+    .prize-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .prize-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prize-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+    }
+
+    .prize-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .prize-val {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 6px auto 14px;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 15px solid #f9fafb;
+      z-index: 3;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+    }
+
+    .wheel-canvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #2b2d31;
+      border: 2px solid #3f4248;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .wheel-center img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+    }
+
+    .bet-box {
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .bet-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #d1d5db;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bet-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #3f4248;
+      border-radius: 8px;
+      background: #2b2d31;
+      color: #f3f4f6;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .bet-slider {
+      flex: 1;
+      accent-color: #d99b26;
+      cursor: pointer;
+    }
+
+    /* Inventory Page */
+    .inv-empty {
+      font-size: 14px;
+      color: #9ca3af;
+      padding: 18px 0 8px;
+    }
+
+    .inv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .inv-item {
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .inv-item-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .inv-item-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .inv-item-status {
+      font-size: 11px;
+      color: #d99b26;
+      margin-top: 2px;
+    }
+
+    .inv-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+    }
+
+    .inv-btn {
+      border: 1px solid #3f4248;
+      border-radius: 8px;
+      background: #2b2d31;
+      color: #f3f4f6;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 8px;
+      cursor: pointer;
+    }
+
+    .inv-btn:active {
+      background: #383b42;
+    }
+
+    .inv-btn.primary {
+      background: #4b4f57;
+      border-color: #5c616b;
+      color: #ffffff;
+    }
+
+    .inv-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Promo & Friends Page */
+    .field-input {
+      width: 100%;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      background: #1e1f22;
+      color: #f3f4f6;
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: #6b7280;
+    }
+
+    .promo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 8px 0 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+
+    .promo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .promo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1e1f22;
+      border: 1px solid #3f4248;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .promo-code {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f3f4f6;
+      letter-spacing: 0.4px;
+    }
+
+    .promo-meta {
+      font-size: 11px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .promo-del {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 999px;
+      padding: 5px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      z-index: 15;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-btn.active {
+      background: #4b4f57;
+      color: #ffffff;
+    }
+
+    /* Shop Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 25;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 300px;
+      background: #2b2d31;
+      border: 1px solid #3f4248;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .offer {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 12px 0 18px;
+      color: #f9fafb;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Правий верхній куток: кількість троянд і кнопка + -->
+  <div class="currency-bar">
+    <span aria-hidden="true">🌹</span>
+    <span id="roseCount" class="rose-count">0</span>
+    <button id="openModalBtn" class="plus-btn" type="button" aria-label="Купити троянду">+</button>
+  </div>
+
+  <!-- Сторінка 1: Кейси та завдання -->
+  <section id="pageCase" class="page active" aria-label="Кейси та завдання">
+    <div class="card">
+      <div id="caseIcon" class="case-icon" aria-hidden="true">🎁</div>
+      <h1 class="title">Безкоштовний кейс</h1>
+      <p class="subtitle">Раз на 24 год · від 1 до 10 🌹</p>
+      <div id="caseResult" class="result-text"></div>
+      <button id="openCaseBtn" class="action-btn" type="button">Відкрити</button>
+    </div>
+
+    <div class="card">
+      <div id="paidCaseIcon" class="case-icon" aria-hidden="true">🧸</div>
+      <h2 class="title">Платний кейс</h2>
+      <p class="subtitle" id="paidCaseSub">3 🌹 або Мішка</p>
+      <div id="paidCaseResult" class="result-text"></div>
+      <button id="openPaidCaseBtn" class="action-btn" type="button">Відкрити за 5 ⭐</button>
+    </div>
+
+    <!-- Завдання: канал автора (+1 🌹) та інші канали через AdsGram (+0.2 🌹) -->
+    <div class="card">
+      <h2 class="title">Завдання</h2>
+      <p class="subtitle">Підписуйся на канали та отримуй троянди</p>
+
+      <!-- 1. Наш канал -->
+      <div class="task-row">
+        <div>
+          <div class="task-name">Наш канал</div>
+          <div class="task-desc">Обов'язкова підписка</div>
+        </div>
+        <span class="task-reward-slot">+1 🌹</span>
+      </div>
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <button id="joinMyChannelBtn" class="secondary-btn" type="button">Підписатись</button>
+        <button id="checkMyChannelBtn" class="action-btn" type="button">Перевірити</button>
+      </div>
+
+      <!-- 2. Інші канали (AdsGram, виплати USDT) -->
+      <adsgram-task
+        id="adsgramTask"
+        data-block-id="task-YOUR_BLOCK_ID"
+        data-debug="false"
+        class="adsgram-task-card"
+      >
+        <span slot="reward" class="task-reward-slot">+0.2 🌹</span>
+        <div slot="button" class="task-btn-slot">Перейти</div>
+        <div slot="claim" class="task-btn-slot claim">Забрати</div>
+        <div slot="done" class="task-btn-slot done">Готово</div>
+      </adsgram-task>
+      <div id="taskStatus" class="status"></div>
+    </div>
+  </section>
+
+  <!-- Сторінка 2: Колесо фортуни -->
+  <section id="pageWheel" class="page" aria-label="Колесо фортуни">
+    <div class="card">
+      <div class="prize-preview">
+        <div class="prize-left">
+          <div class="prize-img" style="display:flex;align-items:center;justify-content:center;font-size:24px;">🧸</div>
+          <div>
+            <div class="prize-name">Мішка</div>
+            <div class="prize-val">Приз · 15 ⭐</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wheel-wrap">
+        <div class="wheel-pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas" class="wheel-canvas" width="440" height="440"></canvas>
+        <div class="wheel-center">
+          <span style="font-size:32px;line-height:1;">🧸</span>
+        </div>
+      </div>
+
+      <div id="wheelResult" class="result-text"></div>
+
+      <div class="bet-box">
+        <div class="bet-row">
+          <span>Ставка: <strong id="betLabel">1 🌹</strong></span>
+        </div>
+        <div class="bet-controls">
+          <button id="betMinusBtn" class="step-btn" type="button" aria-label="Зменшити ставку">−</button>
+          <input id="betSlider" class="bet-slider" type="range" min="1" max="10" step="1" value="1" aria-label="Кількість троянд">
+          <button id="betPlusBtn" class="step-btn" type="button" aria-label="Збільшити ставку">+</button>
+        </div>
+      </div>
+
+      <button id="spinBtn" class="action-btn" type="button">Крутити за 1 🌹</button>
+    </div>
+  </section>
+
+  <!-- Сторінка 3: Інвентар -->
+  <section id="pageInventory" class="page" aria-label="Інвентар">
+    <div class="card">
+      <h1 class="title">Інвентар</h1>
+      <p class="subtitle">Твої виграні подарунки</p>
+      <div id="inventoryStatus" class="status" style="margin-top:0; margin-bottom:4px;"></div>
+      <div id="inventoryList" class="inv-list"></div>
+      <div id="inventoryEmpty" class="inv-empty">Поки що порожньо</div>
+    </div>
+  </section>
+
+  <!-- Сторінка 4: Промокоди та друзі -->
+  <section id="pagePromo" class="page" aria-label="Промокоди та друзі">
+    <!-- Запросити друга (+1 🌹) -->
+    <div class="card">
+      <h1 class="title">Запросити друга</h1>
+      <p class="subtitle">Отримуй +1 🌹 за кожного нового друга</p>
+      <div class="task-row" style="justify-content:center; margin-bottom:10px;">
+        <span style="font-size:13px; color:#d1d5db;">Запрошено друзів: <strong id="referralsCount">0</strong></span>
+      </div>
+      <div class="btn-row">
+        <button id="copyRefBtn" class="secondary-btn" type="button">Копіювати</button>
+        <button id="shareRefBtn" class="action-btn" type="button">Поділитися</button>
+      </div>
+      <div id="refStatus" class="status"></div>
+    </div>
+
+    <!-- Ввести промокод -->
+    <div class="card">
+      <h2 class="title">Промокод</h2>
+      <p class="subtitle">Введи код, щоб отримати троянди</p>
+      <input id="redeemInput" class="field-input" type="text" placeholder="Наприклад: ROSE1" autocomplete="off">
+      <div id="redeemStatus" class="status" style="margin-bottom:8px;"></div>
+      <button id="redeemBtn" class="action-btn" type="button">Активувати</button>
+    </div>
+
+    <!-- Керування промокодами (видимо лише адміну після перевірки воркером) -->
+    <div id="adminPromoCard" class="card hidden">
+      <h2 class="title">Створити промокод</h2>
+      <p class="subtitle">Лише для адміністратора</p>
+      <label class="field-label" for="newPromoCode">Код</label>
+      <input id="newPromoCode" class="field-input" type="text" placeholder="Наприклад: GIFT5" autocomplete="off">
+      <div class="promo-grid">
+        <div>
+          <label class="field-label" for="newPromoUses">Використань</label>
+          <input id="newPromoUses" class="field-input" type="number" min="1" max="10000" value="5">
+        </div>
+        <div>
+          <label class="field-label" for="newPromoReward">Нагорода (🌹)</label>
+          <input id="newPromoReward" class="field-input" type="number" min="0.1" step="0.1" max="1000" value="1">
+        </div>
+      </div>
+      <button id="createPromoBtn" class="action-btn" type="button">Створити</button>
+      <div id="createPromoStatus" class="status"></div>
+      <div id="promoList" class="promo-list"></div>
+    </div>
+  </section>
+
+  <!-- Навігація між сторінками -->
+  <nav class="bottom-nav" aria-label="Навігація">
+    <button id="navCaseBtn" class="nav-btn active" type="button">🎁 Кейс</button>
+    <button id="navWheelBtn" class="nav-btn" type="button">🎡 Колесо</button>
+    <button id="navInvBtn" class="nav-btn" type="button">🎒 Інвентар</button>
+    <button id="navPromoBtn" class="nav-btn" type="button">🎟 Промо</button>
+  </nav>
+
+  <!-- Вікно покупки за Telegram Stars -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <button id="closeModalBtn" class="close-btn" type="button" aria-label="Закрити">×</button>
+      <div class="offer">1 ⭐ = 1 🌹</div>
+      <button id="buyBtn" class="action-btn" type="button">Купити за 1 ⭐</button>
+      <div id="statusText" class="status"></div>
+    </div>
+  </div>
+
+  <script>
