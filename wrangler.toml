@@ -1,3 +1,8 @@
 name = "andriykow"
 main = "worker.js"
 compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rose-db"
+database_id = "ebd616eb-e880-4236-8bb2-a42338249163"
