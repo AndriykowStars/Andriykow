@@ -805,3 +805,186 @@
   </div>
 
   <script>
+    (function () {
+  const API_BASE = 'https://andriykow.apartemlitsey1.workers.dev';
+  const BOT_USERNAME = '';
+  const MY_CHANNEL_URL = '';
+  const COOLDOWN_MS = 86400000;
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  const initData = tg && tg.initData ? tg.initData : '';
+  const isInsideTelegram = initData.length > 0;
+  if (tg) {
+    try { tg.ready(); tg.expand(); tg.setHeaderColor?.('#1e1f22'); tg.setBackgroundColor?.('#1e1f22'); } catch {}
+  }
+  let state = { userId: 0, isAdmin: false, roses: 0, paidCaseCredits: 0, lastFreeCaseAt: 0, myChannelClaimed: false, referralsCount: 0, inventory: [] };
+  let bet = 1, isOpening = false, isOpeningPaid = false, isSpinning = false, wheelAngle = 0, cooldownTimer = null;
+  const $ = (id) => document.getElementById(id);
+  const roseCountEl = $('roseCount'), openModalBtn =$('openModalBtn'), closeModalBtn = $('closeModalBtn'), modalBackdrop =$('modalBackdrop'), buyBtn = $('buyBtn'), statusText =$('statusText');
+  const pageCase = $('pageCase'), pageWheel =$('pageWheel'), pageInventory = $('pageInventory'), pagePromo =$('pagePromo');
+  const navCaseBtn = $('navCaseBtn'), navWheelBtn =$('navWheelBtn'), navInvBtn = $('navInvBtn'), navPromoBtn =$('navPromoBtn');
+  const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult =$('caseResult');
+  const paidCaseIcon = $('paidCaseIcon'), paidCaseSub =$('paidCaseSub'), paidCaseResult = $('paidCaseResult'), openPaidCaseBtn =$('openPaidCaseBtn');
+  const joinMyChannelBtn = $('joinMyChannelBtn'), checkMyChannelBtn =$('checkMyChannelBtn'), adsgramTask = $('adsgramTask'), taskStatus =$('taskStatus');
+  const wheelCanvas = $('wheelCanvas'), wheelCtx = wheelCanvas.getContext('2d'), wheelResult =$('wheelResult');
+  const betLabel = $('betLabel'), betSlider = $('betSlider'), betMinusBtn =$('betMinusBtn'), betPlusBtn = $('betPlusBtn'), spinBtn =$('spinBtn');
+  const inventoryList = $('inventoryList'), inventoryEmpty = $('inventoryEmpty'), inventoryStatus =$('inventoryStatus');
+  const referralsCountEl = $('referralsCount'), copyRefBtn =$('copyRefBtn'), shareRefBtn = $('shareRefBtn'), refStatus =$('refStatus');
+  const redeemInput = $('redeemInput'), redeemStatus = $('redeemStatus'), redeemBtn =$('redeemBtn');
+  const adminPromoCard = $('adminPromoCard'), newPromoCode =$('newPromoCode'), newPromoUses = $('newPromoUses'), newPromoReward =$('newPromoReward');
+  const createPromoBtn = $('createPromoBtn'), createPromoStatus = $('createPromoStatus'), promoList =$('promoList');
+
+  const fmtR = (n) => { const v = Number(n || 0); return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+  const fmtT = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((v) => String(v).padStart(2, '0')).join(':'); };
+  async function apiPost(path, payload) {
+    if (!isInsideTelegram) throw new Error('Відкрий застосунок усередині Telegram');
+    const res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, initData }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Помилка сервера');
+    return data;
+  }
+  function applyState(next) {
+    if (!next) return;
+    state = { ...state, ...next };
+    updateUI(); startCooldownLoop();
+    adminPromoCard.classList.toggle('hidden', !state.isAdmin);
+  }
+  function updateUI() {
+    roseCountEl.textContent = fmtR(state.roses);
+    referralsCountEl.textContent = String(state.referralsCount || 0);
+    paidCaseSub.textContent = state.paidCaseCredits > 0 ? `Є оплачене відкриття: ${state.paidCaseCredits}` : '3 🌹 або Мішка';
+    openPaidCaseBtn.textContent = state.paidCaseCredits > 0 ? 'Відкрити кейс' : 'Відкрити за 5 ⭐';
+    checkMyChannelBtn.disabled = Boolean(state.myChannelClaimed);
+    checkMyChannelBtn.textContent = state.myChannelClaimed ? 'Отримано' : 'Перевірити';
+    const list = state.inventory || [];
+    inventoryEmpty.style.display = list.length ? 'none' : 'block';
+    inventoryList.innerHTML = list.map((it) => {
+      const p = it.status === 'withdrawing';
+      return `<div class="inv-item"><div class="inv-item-top"><div class="prize-img" style="display:flex;align-items:center;justify-content:center;font-size:24px;">🧸</div><div class="inv-item-meta"><div class="prize-name">Мішка</div><div class="prize-val">Подарунок · 15 ⭐</div>${p ? '<div class="inv-item-status">Очікує виведення</div>' : ''}</div></div><div class="inv-actions"><button class="inv-btn" type="button" data-action="withdraw" data-id="${it.id}" ${p ? 'disabled' : ''}>Вивести</button><button class="inv-btn primary" type="button" data-action="sell" data-id="${it.id}" ${p ? 'disabled' : ''}>Продати за 13 троянд</button></div></div>`;
+    }).join('');
+  }
+  function switchPage(t) {
+    pageCase.classList.toggle('active', t === 'case'); pageWheel.classList.toggle('active', t === 'wheel');
+    pageInventory.classList.toggle('active', t === 'inventory'); pagePromo.classList.toggle('active', t === 'promo');
+    navCaseBtn.classList.toggle('active', t === 'case'); navWheelBtn.classList.toggle('active', t === 'wheel');
+    navInvBtn.classList.toggle('active', t === 'inventory'); navPromoBtn.classList.toggle('active', t === 'promo');
+    if (t === 'wheel') drawWheel(wheelAngle);
+    if (t === 'promo' && state.isAdmin) loadAdminPromos();
+  }
+  const remMs = () => state.lastFreeCaseAt ? Math.max(0, state.lastFreeCaseAt + COOLDOWN_MS - Date.now()) : 0;
+  function updateCooldownUI() {
+    if (isOpening) return;
+    const r = remMs();
+    openCaseBtn.disabled = r > 0;
+    openCaseBtn.textContent = r > 0 ? `Наступний через ${fmtT(r)}` : 'Відкрити';
+    if (!r && cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+  }
+  function startCooldownLoop() {
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+    updateCooldownUI();
+    if (remMs() > 0) cooldownTimer = setInterval(updateCooldownUI, 1000);
+  }
+  async function openFreeCase() {
+    if (isOpening || remMs() > 0) return;
+    isOpening = true; openCaseBtn.disabled = true; caseIcon.classList.add('spinning'); caseResult.textContent = '...';
+    try {
+      const d = await apiPost('/api/case/free', {});
+      setTimeout(() => { caseIcon.classList.remove('spinning'); caseResult.textContent = `+${fmtR(d.prize)} 🌹`; applyState(d.state); isOpening = false; startCooldownLoop(); }, 700);
+    } catch (e) { caseIcon.classList.remove('spinning'); caseResult.textContent = e.message; isOpening = false; updateCooldownUI(); }
+  }
+  async function openPaidCase() {
+    if (isOpeningPaid) return;
+    if (state.paidCaseCredits > 0) {
+      isOpeningPaid = true; openPaidCaseBtn.disabled = true; paidCaseIcon.classList.add('spinning'); paidCaseResult.textContent = '...';
+      try {
+        const d = await apiPost('/api/case/paid', {});
+        setTimeout(() => { paidCaseIcon.classList.remove('spinning'); paidCaseResult.textContent = d.wonBear ? 'Випав: Мішка' : 'Випало: +3 🌹'; applyState(d.state); isOpeningPaid = false; openPaidCaseBtn.disabled = false; }, 800);
+      } catch (e) { paidCaseIcon.classList.remove('spinning'); paidCaseResult.textContent = e.message; isOpeningPaid = false; openPaidCaseBtn.disabled = false; }
+      return;
+    }
+    try {
+      openPaidCaseBtn.disabled = true;
+      const d = await apiPost('/api/create-rose-invoice', { item: 'paid_case_5' });
+      if (d.invoiceLink && tg?.openInvoice) {
+        tg.openInvoice(d.invoiceLink, async (st) => {
+          paidCaseResult.textContent = st === 'paid' ? 'Оплачено! Натисни «Відкрити кейс»' : 'Оплату скасовано';
+          if (st === 'paid') await syncState();
+          openPaidCaseBtn.disabled = false;
+        }); return;
+      }
+    } catch (e) { paidCaseResult.textContent = e.message; }
+    openPaidCaseBtn.disabled = false;
+  }
+  function drawWheel(rot) {
+    const cx = wheelCanvas.width / 2, cy = wheelCanvas.height / 2, r = cx - 10;
+    const winRad = ((bet * 6) / 100) * Math.PI * 2, s = -Math.PI / 2 + (rot * Math.PI) / 180;
+    wheelCtx.clearRect(0, 0, wheelCanvas.width, wheelCanvas.height);
+    wheelCtx.beginPath(); wheelCtx.moveTo(cx, cy); wheelCtx.arc(cx, cy, r, s + winRad, s + Math.PI * 2); wheelCtx.closePath(); wheelCtx.fillStyle = '#383b42'; wheelCtx.fill();
+    wheelCtx.beginPath(); wheelCtx.moveTo(cx, cy); wheelCtx.arc(cx, cy, r, s, s + winRad); wheelCtx.closePath(); wheelCtx.fillStyle = '#d99b26'; wheelCtx.fill();
+    wheelCtx.strokeStyle = '#1e1f22'; wheelCtx.lineWidth = 4; wheelCtx.beginPath(); wheelCtx.moveTo(cx, cy); wheelCtx.lineTo(cx + Math.cos(s) * r, cy + Math.sin(s) * r); wheelCtx.moveTo(cx, cy); wheelCtx.lineTo(cx + Math.cos(s + winRad) * r, cy + Math.sin(s + winRad) * r); wheelCtx.stroke();
+    wheelCtx.beginPath(); wheelCtx.arc(cx, cy, r, 0, Math.PI * 2); wheelCtx.strokeStyle = '#4b4f57'; wheelCtx.lineWidth = 6; wheelCtx.stroke();
+  }
+  function updateBetUI() {
+    betSlider.value = String(bet); betLabel.textContent = `${bet} 🌹`;
+    betMinusBtn.disabled = isSpinning || bet <= 1; betPlusBtn.disabled = isSpinning || bet >= 10; betSlider.disabled = isSpinning;
+    spinBtn.textContent = `Крутити за ${bet} 🌹`; spinBtn.disabled = isSpinning; drawWheel(wheelAngle);
+  }
+  async function spinWheel() {
+    if (isSpinning) return;
+    isSpinning = true; wheelResult.textContent = 'Крутиться...'; updateBetUI();
+    try {
+      const d = await apiPost('/api/wheel/spin', { bet });
+      const winDeg = (d.winChance / 100) * 360, won = Boolean(d.won);
+      const local = won ? Math.random() * Math.max(0.5, winDeg - 2) + 1 : winDeg + Math.random() * Math.max(1, 360 - winDeg - 4) + 2;
+      let dm = ((360 - local) % 360) - (((wheelAngle % 360) + 360) % 360); if (dm <= 0) dm += 360;
+      const tot = 1800 + dm, sa = wheelAngle, st = performance.now();
+      const anim = (now) => {
+        const t = Math.min(1, (now - st) / 2800); wheelAngle = sa + tot * (1 - Math.pow(1 - t, 3)); drawWheel(wheelAngle);
+        if (t < 1) requestAnimationFrame(anim);
+        else { isSpinning = false; applyState(d.state); wheelResult.textContent = won ? 'Виграш! Мішка в інвентарі' : 'Не пощастило'; updateBetUI(); }
+      };
+      requestAnimationFrame(anim);
+    } catch (e) { isSpinning = false; wheelResult.textContent = e.message; updateBetUI(); }
+  }
+  async function syncState() { if (isInsideTelegram) try { applyState(await apiPost('/api/sync', {})); } catch {} }
+  const refLink = () => (BOT_USERNAME && state.userId) ? `https://t.me/${BOT_USERNAME}?startapp=ref_${state.userId}` : '';
+  async function loadAdminPromos() {
+    try {
+      const d = await apiPost('/api/promo/list', {});
+      promoList.innerHTML = (d.promos || []).length ? d.promos.map((p) => `<div class="promo-item"><div><div class="promo-code">${p.code}</div><div class="promo-meta">${p.used}/${p.maxUses} · +${fmtR(p.reward)} 🌹</div></div><button class="promo-del" type="button" data-del-code="${p.code}">×</button></div>`).join('') : '<div class="promo-meta" style="text-align:center;">Немає промокодів</div>';
+    } catch (e) { createPromoStatus.textContent = e.message; }
+  }
+  navCaseBtn.onclick = () => switchPage('case'); navWheelBtn.onclick = () => switchPage('wheel'); navInvBtn.onclick = () => switchPage('inventory'); navPromoBtn.onclick = () => switchPage('promo');
+  openCaseBtn.onclick = openFreeCase; openPaidCaseBtn.onclick = openPaidCase;
+  joinMyChannelBtn.onclick = () => MY_CHANNEL_URL ? (tg?.openTelegramLink ? tg.openTelegramLink(MY_CHANNEL_URL) : window.open(MY_CHANNEL_URL, '_blank')) : (taskStatus.textContent = 'Вкажи MY_CHANNEL_URL');
+  checkMyChannelBtn.onclick = async () => { if (state.myChannelClaimed) return; checkMyChannelBtn.disabled = true; try { applyState((await apiPost('/api/task/my-channel', {})).state); taskStatus.textContent = '+1 🌹 отримано'; } catch (e) { taskStatus.textContent = e.message; checkMyChannelBtn.disabled = false; } };
+  adsgramTask?.addEventListener('reward', async (e) => { try { applyState((await apiPost('/api/task/adsgram', { blockId: e?.detail })).state); taskStatus.textContent = '+0.2 🌹'; } catch (err) { taskStatus.textContent = err.message; } });
+  betSlider.oninput = (e) => { if (!isSpinning) { bet = Number(e.target.value); updateBetUI(); } };
+  betMinusBtn.onclick = () => { if (!isSpinning && bet > 1) { bet--; updateBetUI(); } };
+  betPlusBtn.onclick = () => { if (!isSpinning && bet < 10) { bet++; updateBetUI(); } };
+  spinBtn.onclick = spinWheel;
+  inventoryList.onclick = async (e) => {
+    const b = e.target.closest('button[data-action]'); if (!b) return; b.disabled = true;
+    try { applyState((await apiPost(b.dataset.action === 'sell' ? '/api/inventory/sell' : '/api/inventory/withdraw', { id: b.dataset.id })).state); inventoryStatus.textContent = b.dataset.action === 'sell' ? 'Продано: +13 🌹' : 'Заявку на виведення створено'; }
+    catch (err) { inventoryStatus.textContent = err.message; b.disabled = false; }
+  };
+  copyRefBtn.onclick = () => { const l = refLink(); if (!l) return (refStatus.textContent = 'Вкажи BOT_USERNAME'); navigator.clipboard?.writeText(l); refStatus.textContent = 'Скопійовано'; };
+  shareRefBtn.onclick = () => { const l = refLink(); if (!l) return (refStatus.textContent = 'Вкажи BOT_USERNAME'); const u = `https://t.me/share/url?url=${encodeURIComponent(l)}&text=${encodeURIComponent('Заходь у гру!')}`; tg?.openTelegramLink ? tg.openTelegramLink(u) : window.open(u, '_blank'); };
+  redeemBtn.onclick = async () => { redeemBtn.disabled = true; try { const d = await apiPost('/api/promo/redeem', { code: redeemInput.value.trim().toUpperCase() }); applyState(d.state); redeemInput.value = ''; redeemStatus.textContent = `+${fmtR(d.reward)} 🌹`; } catch (e) { redeemStatus.textContent = e.message; } redeemBtn.disabled = false; };
+  createPromoBtn.onclick = async () => { createPromoBtn.disabled = true; try { await apiPost('/api/promo/create', { code: newPromoCode.value.trim().toUpperCase(), maxUses: Number(newPromoUses.value), reward: Number(newPromoReward.value) }); newPromoCode.value = ''; createPromoStatus.textContent = 'Створено'; await loadAdminPromos(); } catch (e) { createPromoStatus.textContent = e.message; } createPromoBtn.disabled = false; };
+  promoList.onclick = async (e) => { const b = e.target.closest('button[data-del-code]'); if (!b) return; try { await apiPost('/api/promo/delete', { code: b.dataset.delCode }); await loadAdminPromos(); } catch {} };
+  openModalBtn.onclick = () => { statusText.textContent = ''; modalBackdrop.classList.add('open'); };
+  closeModalBtn.onclick = () => modalBackdrop.classList.remove('open');
+  modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.remove('open'); };
+  buyBtn.onclick = async () => {
+    buyBtn.disabled = true;
+    try {
+      const d = await apiPost('/api/create-rose-invoice', { item: 'rose_1' });
+      if (d.invoiceLink && tg?.openInvoice) tg.openInvoice(d.invoiceLink, async (st) => { if (st === 'paid') { await syncState(); modalBackdrop.classList.remove('open'); } else statusText.textContent = 'Оплату скасовано'; });
+    } catch (e) { statusText.textContent = e.message; }
+    buyBtn.disabled = false;
+  };
+  updateUI(); updateBetUI(); startCooldownLoop(); syncState();
+})();
+  </script>
+</body>
+</html>
