@@ -161,6 +161,9 @@ async function buildClientState(env, userId) {
     .all();
 
   const isAdmin = Boolean(env.ADMIN_ID && String(userId) === String(env.ADMIN_ID));
+  const ch2 = await env.DB.prepare(
+    "SELECT 1 AS ok FROM adsgram_claims WHERE user_id = ? AND block_id = 'channel:@ultrastare' LIMIT 1"
+  ).bind(userId).first();
 
   return {
     userId,
@@ -169,6 +172,7 @@ async function buildClientState(env, userId) {
     paidCaseCredits: user.paid_case_credits,
     lastFreeCaseAt: user.last_free_case_at,
     myChannelClaimed: Boolean(user.my_channel_claimed),
+    channel2Claimed: Boolean(ch2),
     referralsCount: user.referrals_count,
     inventory: invRes.results || [],
   };
@@ -409,7 +413,31 @@ export default {
         const state = await buildClientState(env, userId);
         return json({ reward: 1, state }, 200, headers);
       }
+      if (url.pathname === '/api/task/channel-2') {
+        const done = await env.DB.prepare(
+          "SELECT 1 AS ok FROM adsgram_claims WHERE user_id = ? AND block_id = 'channel:@ultrastare' LIMIT 1"
+        ).bind(userId).first();
+        if (done) return json({ error: 'Вже отримано' }, 409, headers);
 
+        const member = await telegramApi(env.BOT_TOKEN, 'getChatMember', {
+          chat_id: '@ultrastare',
+          user_id: userId,
+        });
+        const status = member?.result?.status;
+        if (!['member', 'administrator', 'creator'].includes(status)) {
+          return json({ error: 'Ти ще не підписався на @ultrastare' }, 400, headers);
+        }
+
+        await env.DB.prepare('INSERT INTO adsgram_claims (user_id, block_id, claimed_at) VALUES (?, ?, ?)')
+          .bind(userId, 'channel:@ultrastare', Date.now())
+          .run();
+        await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + 10 WHERE user_id = ?')
+          .bind(userId)
+          .run();
+
+        const state = await buildClientState(env, userId);
+        return json({ reward: 1, state }, 200, headers);
+      }
    if (url.pathname === '/api/task/adsgram') {
         const now = Date.now();
         const dayAgo = now - 24 * 60 * 60 * 1000;
