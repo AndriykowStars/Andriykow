@@ -367,8 +367,19 @@ export default {
         return json({ reward: 1, state }, 200, headers);
       }
 
-      if (url.pathname === '/api/task/adsgram') {
+   if (url.pathname === '/api/task/adsgram') {
         const now = Date.now();
+        const dayAgo = now - 24 * 60 * 60 * 1000;
+        const daily = await env.DB.prepare(
+          'SELECT COUNT(*) AS cnt FROM adsgram_claims WHERE user_id = ? AND claimed_at > ?'
+        )
+          .bind(userId, dayAgo)
+          .first();
+
+        if ((daily?.cnt || 0) >= 10) {
+          return json({ error: 'Ліміт на сьогодні вичерпано (10/10)' }, 429, headers);
+        }
+
         const last = await env.DB.prepare(
           'SELECT claimed_at FROM adsgram_claims WHERE user_id = ? ORDER BY claimed_at DESC LIMIT 1'
         )
@@ -388,7 +399,7 @@ export default {
           .run();
 
         const state = await buildClientState(env, userId);
-        return json({ reward: 0.2, state }, 200, headers);
+        return json({ reward: 0.2, remainingToday: Math.max(0, 9 - (daily?.cnt || 0)), state }, 200, headers);
       }
 
       if (url.pathname === '/api/wheel/spin') {
