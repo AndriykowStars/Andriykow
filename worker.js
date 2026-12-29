@@ -218,11 +218,20 @@ export default {
     }
 
     if (url.pathname === '/webhook' && request.method === 'POST') {
+      if (!env.WEBHOOK_SECRET || request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) {
+        return new Response('Forbidden', { status: 403 });
+      }
       try {
         const update = await request.json();
 
         if (update.pre_checkout_query) {
-          if (update.message && typeof update.message.text === 'string' && update.message.text.startsWith('/start')) {
+          await telegramApi(env.BOT_TOKEN, 'answerPreCheckoutQuery', {
+            pre_checkout_query_id: update.pre_checkout_query.id,
+            ok: true,
+          });
+        }
+
+        if (update.message?.text?.startsWith('/start')) {
           await telegramApi(env.BOT_TOKEN, 'sendMessage', {
             chat_id: update.message.chat.id,
             text: 'Привіт хочеш заробити зірки тобі сюди!',
@@ -234,11 +243,6 @@ export default {
                 ],
               ],
             },
-          });
-        }
-          await telegramApi(env.BOT_TOKEN, 'answerPreCheckoutQuery', {
-            pre_checkout_query_id: update.pre_checkout_query.id,
-            ok: true,
           });
         }
 
