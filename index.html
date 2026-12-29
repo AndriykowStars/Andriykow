@@ -984,14 +984,14 @@ function openMyChannel() {
         el.setAttribute('data-debug', 'false');
         el.className = 'adsgram-task-card';
         el.innerHTML = '<span slot="reward" class="task-reward-slot">+0.2 🌹</span><div slot="button" class="task-btn-slot">Перейти</div><div slot="claim" class="task-btn-slot claim">Забрати</div><div slot="done" class="task-btn-slot done">Готово</div>';
-        el.addEventListener('reward', async (e) => {
-          try {
-            const data = await apiPost('/api/task/adsgram', { blockId: e?.detail });
-            applyState(data.state);
-            taskStatus.textContent = 'Завдання зроблено! +0.2 🌹';
-            adsgramTaskMount.innerHTML = '';
-            nextTaskTimer = setTimeout(() => { taskStatus.textContent = ''; mountAdsgramTask(); }, 1500);
-          } catch (err) { taskStatus.textContent = err.message; }
+       el.addEventListener('reward', () => {
+          taskStatus.textContent = 'Завдання зроблено! +0.2 🌹';
+          adsgramTaskMount.innerHTML = '';
+          nextTaskTimer = setTimeout(async () => {
+            await syncState();
+            taskStatus.textContent = '';
+            mountAdsgramTask();
+          }, 1500);
         });
         el.addEventListener('onBannerNotFound', () => { taskStatus.textContent = 'Зараз немає доступних завдань'; });
         el.addEventListener('onError', () => { taskStatus.textContent = 'Не вдалося завантажити завдання'; });
@@ -1004,10 +1004,13 @@ function openMyChannel() {
       window.addEventListener('focus', () => { if (waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       mountAdsgramTask();
       const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
-      if (skipAdsgramBtn) {
+   if (skipAdsgramBtn) {
         skipAdsgramBtn.onclick = () => {
           taskStatus.textContent = 'Шукаємо інше завдання...';
           mountAdsgramTask();
+          setTimeout(() => {
+            if (taskStatus.textContent === 'Шукаємо інше завдання...') taskStatus.textContent = '';
+          }, 1500);
         };
       }
   betSlider.oninput = (e) => { if (!isSpinning) { bet = Number(e.target.value); updateBetUI(); } };
