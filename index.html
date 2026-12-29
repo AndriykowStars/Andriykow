@@ -1003,9 +1003,17 @@ function openMyChannel() {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       window.addEventListener('focus', () => { if (waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       mountAdsgramTask();
-      const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
-   if (skipAdsgramBtn) {
-     const watchAdBtn = document.getElementById('watchAdBtn');
+   const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
+      if (skipAdsgramBtn) {
+        skipAdsgramBtn.onclick = () => {
+          taskStatus.textContent = 'Шукаємо інше завдання...';
+          mountAdsgramTask();
+          setTimeout(() => {
+            if (taskStatus.textContent === 'Шукаємо інше завдання...') taskStatus.textContent = '';
+          }, 1500);
+        };
+      }
+      const watchAdBtn = document.getElementById('watchAdBtn');
       const adController = (window.Adsgram && ADSGRAM_REWARD_BLOCK_ID && !ADSGRAM_REWARD_BLOCK_ID.includes('ВСТАВ'))
         ? window.Adsgram.init({ blockId: String(ADSGRAM_REWARD_BLOCK_ID) })
         : null;
@@ -1025,14 +1033,6 @@ function openMyChannel() {
             .finally(() => {
               watchAdBtn.disabled = false;
             });
-        };
-      }
-        skipAdsgramBtn.onclick = () => {
-          taskStatus.textContent = 'Шукаємо інше завдання...';
-          mountAdsgramTask();
-          setTimeout(() => {
-            if (taskStatus.textContent === 'Шукаємо інше завдання...') taskStatus.textContent = '';
-          }, 1500);
         };
       }
   betSlider.oninput = (e) => { if (!isSpinning) { bet = Number(e.target.value); updateBetUI(); } };
