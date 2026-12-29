@@ -676,7 +676,20 @@
         </div>
       </div>
 
-      <!-- 2. Рекламні завдання (AdsGram) -->
+      <!-- 1b. Канал @ultrastare -->
+      <div id="channel2TaskWrap">
+        <div class="task-row">
+          <div>
+            <div class="task-name">Канал @ultrastare</div>
+            <div class="task-desc">Підписка на партнера</div>
+          </div>
+          <span class="task-reward-slot">+1 🌹</span>
+        </div>
+        <div class="btn-row" style="margin-bottom: 12px;">
+          <button id="joinChannel2Btn" class="secondary-btn" type="button">Підписатись</button>
+          <button id="checkChannel2Btn" class="action-btn" type="button">Перевірити</button>
+        </div>
+      </div>
       <div id="adsgramTaskMount"></div>
       <button id="skipAdsgramBtn" class="secondary-btn" type="button" style="margin-top:8px;">Пропустити завдання</button>
       <button id="watchAdBtn" class="action-btn" type="button" style="margin-top:8px;">Дивитись рекламу (+0.2 🌹)</button>
@@ -849,6 +862,8 @@
     paidCaseSub.textContent = state.paidCaseCredits > 0 ? `Є оплачене відкриття: ${state.paidCaseCredits}` : '3 🌹 або Мішка';
     openPaidCaseBtn.textContent = state.paidCaseCredits > 0 ? 'Відкрити кейс' : 'Відкрити за 5 ⭐';
     if (state.myChannelClaimed) {
+      const ch2Wrap = $('channel2TaskWrap');
+        if (ch2Wrap) ch2Wrap.classList.toggle('hidden', Boolean(state.channel2Claimed));
           if (myChannelTaskWrap) myChannelTaskWrap.classList.add('hidden');
         } else {
           if (myChannelTaskWrap) myChannelTaskWrap.classList.remove('hidden');
@@ -1018,6 +1033,35 @@ function openMyChannel() {
         ? window.Adsgram.init({ blockId: String(ADSGRAM_REWARD_BLOCK_ID) })
         : null;
       if (watchAdBtn) {
+        const joinChannel2Btn = $('joinChannel2Btn');
+      const checkChannel2Btn = $('checkChannel2Btn');
+      let waitingChannel2Check = false;
+      async function checkChannel2() {
+        if (state.channel2Claimed || !checkChannel2Btn) return;
+        waitingChannel2Check = false;
+        checkChannel2Btn.disabled = true;
+        taskStatus.textContent = 'Перевіряємо підписку на @ultrastare...';
+        try {
+          const data = await apiPost('/api/task/channel-2', {});
+          taskStatus.textContent = 'Завдання зроблено! +1 🌹';
+          setTimeout(() => applyState(data.state), 1200);
+        } catch (err) {
+          taskStatus.textContent = err.message;
+          checkChannel2Btn.disabled = false;
+        }
+      }
+      if (joinChannel2Btn) {
+        joinChannel2Btn.onclick = () => {
+          waitingChannel2Check = true;
+          const u = 'https://t.me/ultrastare';
+          if (tg?.openTelegramLink) tg.openTelegramLink(u);
+          else window.open(u, '_blank', 'noopener');
+        };
+      }
+      if (checkChannel2Btn) checkChannel2Btn.onclick = checkChannel2;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && waitingChannel2Check && !state.channel2Claimed) checkChannel2();
+      });
         watchAdBtn.onclick = () => {
           if (!adController) { taskStatus.textContent = 'Вкажи цифровий ADSGRAM_REWARD_BLOCK_ID'; return; }
           watchAdBtn.disabled = true;
