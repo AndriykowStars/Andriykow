@@ -679,6 +679,7 @@
       <!-- 2. Рекламні завдання (AdsGram) -->
       <div id="adsgramTaskMount"></div>
       <button id="skipAdsgramBtn" class="secondary-btn" type="button" style="margin-top:8px;">Пропустити завдання</button>
+      <button id="watchAdBtn" class="action-btn" type="button" style="margin-top:8px;">Дивитись рекламу (+0.2 🌹)</button>
       <div id="taskStatus" class="status"></div>
     </div>
   </section>
@@ -802,7 +803,8 @@
   const API_BASE = 'https://andriykow.apartemlitsey1.workers.dev';
   const BOT_USERNAME = 'Andriykow_Bot';
   const MY_CHANNEL_URL = 'https://t.me/AndriykowStars';
-      const ADSGRAM_BLOCK_ID = 'task-68779';
+      const ADSGRAM_BLOCK_ID = 'task-68779'; 
+      const ADSGRAM_REWARD_BLOCK_ID = '68866';
   const COOLDOWN_MS = 86400000;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const initData = tg && tg.initData ? tg.initData : '';
@@ -816,9 +818,7 @@
   const roseCountEl = $('roseCount'), openModalBtn =$('openModalBtn'), closeModalBtn = $('closeModalBtn'), modalBackdrop =$('modalBackdrop'), buyBtn = $('buyBtn'), statusText =$('statusText');
   const pageCase = $('pageCase'), pageWheel =$('pageWheel'), pageInventory = $('pageInventory'), pagePromo =$('pagePromo');
   const navCaseBtn = $('navCaseBtn'), navWheelBtn =$('navWheelBtn'), navInvBtn = $('navInvBtn'), navPromoBtn =$('navPromoBtn');
-  const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult =$('caseResult');
-  const paidCaseIcon = $('paidCaseIcon'), paidCaseSub =$('paidCaseSub'), paidCaseResult = $('paidCaseResult'), openPaidCaseBtn =$('openPaidCaseBtn');
-  const myChannelTaskWrap = $('myChannelTaskWrap'), joinMyChannelBtn = $('joinMyChannelBtn'), checkMyChannelBtn = $('checkMyChannelBtn'), adsgramTaskMount = $('adsgramTaskMount'), taskStatus = $('taskStatus');
+  const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult =$('caseResult');const ADSGRAM_REWARD_BLOCK_ID = 'ВСТАВ_ЦИФРОВИЙ_ID';nnelBtn'), adsgramTaskMount = $('adsgramTaskMount'), taskStatus = $('taskStatus');
       let waitingMyChannelCheck = false, nextTaskTimer = null;
   const wheelCanvas = $('wheelCanvas'), wheelCtx = wheelCanvas.getContext('2d'), wheelResult =$('wheelResult');
   const betLabel = $('betLabel'), betSlider = $('betSlider'), betMinusBtn =$('betMinusBtn'), betPlusBtn = $('betPlusBtn'), spinBtn =$('spinBtn');
@@ -1005,6 +1005,28 @@ function openMyChannel() {
       mountAdsgramTask();
       const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
    if (skipAdsgramBtn) {
+     const watchAdBtn = document.getElementById('watchAdBtn');
+      const adController = (window.Adsgram && ADSGRAM_REWARD_BLOCK_ID && !ADSGRAM_REWARD_BLOCK_ID.includes('ВСТАВ'))
+        ? window.Adsgram.init({ blockId: String(ADSGRAM_REWARD_BLOCK_ID) })
+        : null;
+      if (watchAdBtn) {
+        watchAdBtn.onclick = () => {
+          if (!adController) { taskStatus.textContent = 'Вкажи цифровий ADSGRAM_REWARD_BLOCK_ID'; return; }
+          watchAdBtn.disabled = true;
+          adController.show()
+            .then(async () => {
+              const data = await apiPost('/api/task/adsgram', { blockId: ADSGRAM_REWARD_BLOCK_ID });
+              applyState(data.state);
+              taskStatus.textContent = 'Рекламу переглянуто: +0.2 🌹';
+            })
+            .catch(() => {
+              taskStatus.textContent = 'Реклама зараз недоступна або закрита';
+            })
+            .finally(() => {
+              watchAdBtn.disabled = false;
+            });
+        };
+      }
         skipAdsgramBtn.onclick = () => {
           taskStatus.textContent = 'Шукаємо інше завдання...';
           mountAdsgramTask();
