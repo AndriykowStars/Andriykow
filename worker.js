@@ -179,7 +179,36 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin');
     const headers = corsHeaders(origin, env.ALLOWED_ORIGIN);
+    // S2S Reward URL від AdsGram (GET)
+    if (request.method === 'GET' && url.pathname === '/adsgram/reward') {
+      const key = url.searchParams.get('key') || '';
+      const rawUserId = url.searchParams.get('userid') || '';
+      if (!env.ADSGRAM_REWARD_SECRET || key !== env.ADSGRAM_REWARD_SECRET) {
+        return new Response('Forbidden', { status: 403 });
+      }
+      const tgUserId = Number(rawUserId);
+      if (!Number.isInteger(tgUserId) || tgUserId <= 0) {
+        return new Response('Bad userId', { status: 400 });
+      }
 
+      const now = Date.now();
+      const dayAgo = now - 24 * 60 * 60 * 1000;
+      const daily = await env.DB.prepare(
+        'SELECT COUNT(*) AS cnt FROM adsgram_claims WHERE user_id = ? AND claimed_at > ?'
+      ).bind(tgUserId, dayAgo).first();
+      if ((daily?.cnt || 0) >= 10) return new Response('Limit reached', { status: 200 });
+
+      const last = await env.DB.prepare(
+        'SELECT claimed_at FROM adsgram_claims WHERE user_id = ? ORDER BY claimed_at DESC LIMIT 1'
+      ).bind(tgUserId).first();
+      if (last && now - last.claimed_at < 15000) return new Response('Cooldown', { status: 200 });
+
+      await env.DB.prepare('INSERT INTO adsgram_claims (user_id, block_id, claimed_at) VALUES (?, ?, ?)')
+        .bind(tgUserId, 's2s-reward', now).run();
+      await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + 2 WHERE user_id = ?')
+        .bind(tgUserId).run();
+      return new Response('OK', { status: 200 });
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers });
     }
