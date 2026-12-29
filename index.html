@@ -984,7 +984,7 @@ function openMyChannel() {
         el.setAttribute('data-debug', 'false');
         el.className = 'adsgram-task-card';
         el.innerHTML = '<span slot="reward" class="task-reward-slot">+0.2 🌹</span><div slot="button" class="task-btn-slot">Перейти</div><div slot="claim" class="task-btn-slot claim">Забрати</div><div slot="done" class="task-btn-slot done">Готово</div>';
-       el.addEventListener('reward', () => {
+      el.addEventListener('reward', () => {
           taskStatus.textContent = 'Завдання зроблено! +0.2 🌹';
           adsgramTaskMount.innerHTML = '';
           nextTaskTimer = setTimeout(async () => {
