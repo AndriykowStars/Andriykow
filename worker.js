@@ -218,6 +218,20 @@ export default {
         const update = await request.json();
 
         if (update.pre_checkout_query) {
+          if (update.message && typeof update.message.text === 'string' && update.message.text.startsWith('/start')) {
+          await telegramApi(env.BOT_TOKEN, 'sendMessage', {
+            chat_id: update.message.chat.id,
+            text: 'Привіт хочеш заробити зірки тобі сюди!',
+            reply_markup: {
+              inline_keyboard: [
+                [
+                  { text: 'Грати', url: 'https://t.me/Andriykow_Bot/a_nd_riy_kow' },
+                  { text: 'Канал', url: 'https://t.me/AndriykowStars' },
+                ],
+              ],
+            },
+          });
+        }
           await telegramApi(env.BOT_TOKEN, 'answerPreCheckoutQuery', {
             pre_checkout_query_id: update.pre_checkout_query.id,
             ok: true,
