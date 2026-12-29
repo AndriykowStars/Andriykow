@@ -442,42 +442,7 @@ export default {
         const state = await buildClientState(env, userId);
         return json({ reward: 1, state }, 200, headers);
       }
-   if (url.pathname === '/api/task/adsgram') {
-        const now = Date.now();
-        const dayAgo = now - 24 * 60 * 60 * 1000;
-        const daily = await env.DB.prepare(
-          'SELECT COUNT(*) AS cnt FROM adsgram_claims WHERE user_id = ? AND claimed_at > ?'
-        )
-          .bind(userId, dayAgo)
-          .first();
-
-        if ((daily?.cnt || 0) >= 10) {
-          return json({ error: 'Ліміт на сьогодні вичерпано (10/10)' }, 429, headers);
-        }
-
-        const last = await env.DB.prepare(
-          'SELECT claimed_at FROM adsgram_claims WHERE user_id = ? ORDER BY claimed_at DESC LIMIT 1'
-        )
-          .bind(userId)
-          .first();
-
-        if (last && now - last.claimed_at < 15000) {
-          return json({ error: 'Зачекай трохи перед наступним завданням' }, 429, headers);
-        }
-
-        await env.DB.prepare('INSERT INTO adsgram_claims (user_id, block_id, claimed_at) VALUES (?, ?, ?)')
-          .bind(userId, String(body.blockId || ''), now)
-          .run();
-
-        await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + 2 WHERE user_id = ?')
-          .bind(userId)
-          .run();
-
-        const state = await buildClientState(env, userId);
-        return json({ reward: 0.2, remainingToday: Math.max(0, 9 - (daily?.cnt || 0)), state }, 200, headers);
-      }
-
-      if (url.pathname === '/api/wheel/spin') {
+   if (url.pathname === '/api/wheel/spin') {
         const bet = Math.floor(Number(body.bet));
         if (!Number.isInteger(bet) || bet < 1 || bet > 10) {
           return json({ error: 'Ставка має бути від 1 до 10 🌹' }, 400, headers);
