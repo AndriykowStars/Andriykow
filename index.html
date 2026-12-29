@@ -661,31 +661,23 @@
       <h2 class="title">Завдання</h2>
       <p class="subtitle">Підписуйся на канали та отримуй троянди</p>
 
-      <!-- 1. Наш канал -->
-      <div class="task-row">
-        <div>
-          <div class="task-name">Наш канал</div>
-          <div class="task-desc">Обов'язкова підписка</div>
+     <!-- 1. Наш канал -->
+      <div id="myChannelTaskWrap">
+        <div class="task-row">
+          <div>
+            <div class="task-name">Наш канал</div>
+            <div class="task-desc">Обов'язкова підписка</div>
+          </div>
+          <span class="task-reward-slot">+1 🌹</span>
         </div>
-        <span class="task-reward-slot">+1 🌹</span>
-      </div>
-      <div class="btn-row" style="margin-bottom: 12px;">
-        <button id="joinMyChannelBtn" class="secondary-btn" type="button">Підписатись</button>
-        <button id="checkMyChannelBtn" class="action-btn" type="button">Перевірити</button>
+        <div class="btn-row" style="margin-bottom: 12px;">
+          <button id="joinMyChannelBtn" class="secondary-btn" type="button">Підписатись</button>
+          <button id="checkMyChannelBtn" class="action-btn" type="button">Перевірити</button>
+        </div>
       </div>
 
-      <!-- 2. Інші канали (AdsGram, виплати USDT) -->
-      <adsgram-task
-        id="adsgramTask"
-        data-block-id="task-68779"
-        data-debug="false"
-        class="adsgram-task-card"
-      >
-        <span slot="reward" class="task-reward-slot">+0.2 🌹</span>
-        <div slot="button" class="task-btn-slot">Перейти</div>
-        <div slot="claim" class="task-btn-slot claim">Забрати</div>
-        <div slot="done" class="task-btn-slot done">Готово</div>
-      </adsgram-task>
+      <!-- 2. Рекламні завдання (AdsGram) -->
+      <div id="adsgramTaskMount"></div>
       <div id="taskStatus" class="status"></div>
     </div>
   </section>
@@ -809,6 +801,7 @@
   const API_BASE = 'https://andriykow.apartemlitsey1.workers.dev';
   const BOT_USERNAME = 'Andriykow_Bot';
   const MY_CHANNEL_URL = 'https://t.me/AndriykowStars';
+      const ADSGRAM_BLOCK_ID = 'task-68779';
   const COOLDOWN_MS = 86400000;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const initData = tg && tg.initData ? tg.initData : '';
@@ -824,7 +817,8 @@
   const navCaseBtn = $('navCaseBtn'), navWheelBtn =$('navWheelBtn'), navInvBtn = $('navInvBtn'), navPromoBtn =$('navPromoBtn');
   const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult =$('caseResult');
   const paidCaseIcon = $('paidCaseIcon'), paidCaseSub =$('paidCaseSub'), paidCaseResult = $('paidCaseResult'), openPaidCaseBtn =$('openPaidCaseBtn');
-  const joinMyChannelBtn = $('joinMyChannelBtn'), checkMyChannelBtn =$('checkMyChannelBtn'), adsgramTask = $('adsgramTask'), taskStatus =$('taskStatus');
+  const myChannelTaskWrap = $('myChannelTaskWrap'), joinMyChannelBtn = $('joinMyChannelBtn'), checkMyChannelBtn = $('checkMyChannelBtn'), adsgramTaskMount = $('adsgramTaskMount'), taskStatus = $('taskStatus');
+      let waitingMyChannelCheck = false, nextTaskTimer = null;
   const wheelCanvas = $('wheelCanvas'), wheelCtx = wheelCanvas.getContext('2d'), wheelResult =$('wheelResult');
   const betLabel = $('betLabel'), betSlider = $('betSlider'), betMinusBtn =$('betMinusBtn'), betPlusBtn = $('betPlusBtn'), spinBtn =$('spinBtn');
   const inventoryList = $('inventoryList'), inventoryEmpty = $('inventoryEmpty'), inventoryStatus =$('inventoryStatus');
@@ -853,8 +847,13 @@
     referralsCountEl.textContent = String(state.referralsCount || 0);
     paidCaseSub.textContent = state.paidCaseCredits > 0 ? `Є оплачене відкриття: ${state.paidCaseCredits}` : '3 🌹 або Мішка';
     openPaidCaseBtn.textContent = state.paidCaseCredits > 0 ? 'Відкрити кейс' : 'Відкрити за 5 ⭐';
-    checkMyChannelBtn.disabled = Boolean(state.myChannelClaimed);
-    checkMyChannelBtn.textContent = state.myChannelClaimed ? 'Отримано' : 'Перевірити';
+    if (state.myChannelClaimed) {
+          if (myChannelTaskWrap) myChannelTaskWrap.classList.add('hidden');
+        } else {
+          if (myChannelTaskWrap) myChannelTaskWrap.classList.remove('hidden');
+          checkMyChannelBtn.disabled = false;
+          checkMyChannelBtn.textContent = 'Перевірити';
+        }
     const list = state.inventory || [];
     inventoryEmpty.style.display = list.length ? 'none' : 'block';
     inventoryList.innerHTML = list.map((it) => {
@@ -955,9 +954,54 @@
   }
   navCaseBtn.onclick = () => switchPage('case'); navWheelBtn.onclick = () => switchPage('wheel'); navInvBtn.onclick = () => switchPage('inventory'); navPromoBtn.onclick = () => switchPage('promo');
   openCaseBtn.onclick = openFreeCase; openPaidCaseBtn.onclick = openPaidCase;
-  joinMyChannelBtn.onclick = () => MY_CHANNEL_URL ? (tg?.openTelegramLink ? tg.openTelegramLink(MY_CHANNEL_URL) : window.open(MY_CHANNEL_URL, '_blank')) : (taskStatus.textContent = 'Вкажи MY_CHANNEL_URL');
-  checkMyChannelBtn.onclick = async () => { if (state.myChannelClaimed) return; checkMyChannelBtn.disabled = true; try { applyState((await apiPost('/api/task/my-channel', {})).state); taskStatus.textContent = '+1 🌹 отримано'; } catch (e) { taskStatus.textContent = e.message; checkMyChannelBtn.disabled = false; } };
-  adsgramTask?.addEventListener('reward', async (e) => { try { applyState((await apiPost('/api/task/adsgram', { blockId: e?.detail })).state); taskStatus.textContent = '+0.2 🌹'; } catch (err) { taskStatus.textContent = err.message; } });
+function openMyChannel() {
+        if (!MY_CHANNEL_URL) { taskStatus.textContent = 'Вкажи посилання MY_CHANNEL_URL у коді'; return; }
+        waitingMyChannelCheck = true;
+        if (tg?.openTelegramLink) tg.openTelegramLink(MY_CHANNEL_URL);
+        else window.open(MY_CHANNEL_URL, '_blank', 'noopener');
+      }
+      async function checkMyChannel() {
+        if (state.myChannelClaimed) return;
+        waitingMyChannelCheck = false;
+        checkMyChannelBtn.disabled = true;
+        taskStatus.textContent = 'Перевіряємо підписку...';
+        try {
+          const data = await apiPost('/api/task/my-channel', {});
+          taskStatus.textContent = 'Завдання зроблено! +1 🌹';
+          setTimeout(() => { applyState(data.state); mountAdsgramTask(); }, 1200);
+        } catch (err) {
+          taskStatus.textContent = err.message;
+          checkMyChannelBtn.disabled = false;
+        }
+      }
+      function mountAdsgramTask() {
+        if (!adsgramTaskMount) return;
+        if (nextTaskTimer) { clearTimeout(nextTaskTimer); nextTaskTimer = null; }
+        adsgramTaskMount.innerHTML = '';
+        const el = document.createElement('adsgram-task');
+        el.setAttribute('data-block-id', ADSGRAM_BLOCK_ID);
+        el.setAttribute('data-debug', 'false');
+        el.className = 'adsgram-task-card';
+        el.innerHTML = '<span slot="reward" class="task-reward-slot">+0.2 🌹</span><div slot="button" class="task-btn-slot">Перейти</div><div slot="claim" class="task-btn-slot claim">Забрати</div><div slot="done" class="task-btn-slot done">Готово</div>';
+        el.addEventListener('reward', async (e) => {
+          try {
+            const data = await apiPost('/api/task/adsgram', { blockId: e?.detail });
+            applyState(data.state);
+            taskStatus.textContent = 'Завдання зроблено! +0.2 🌹';
+            adsgramTaskMount.innerHTML = '';
+            nextTaskTimer = setTimeout(() => { taskStatus.textContent = ''; mountAdsgramTask(); }, 1500);
+          } catch (err) { taskStatus.textContent = err.message; }
+        });
+        el.addEventListener('onBannerNotFound', () => { taskStatus.textContent = 'Зараз немає доступних завдань'; });
+        el.addEventListener('onError', () => { taskStatus.textContent = 'Не вдалося завантажити завдання'; });
+        el.addEventListener('onTooLongSession', () => { taskStatus.textContent = 'Перезапусти застосунок для завдань'; });
+        adsgramTaskMount.appendChild(el);
+      }
+      joinMyChannelBtn.onclick = openMyChannel;
+      checkMyChannelBtn.onclick = checkMyChannel;
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
+      window.addEventListener('focus', () => { if (waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
+      mountAdsgramTask();
   betSlider.oninput = (e) => { if (!isSpinning) { bet = Number(e.target.value); updateBetUI(); } };
   betMinusBtn.onclick = () => { if (!isSpinning && bet > 1) { bet--; updateBetUI(); } };
   betPlusBtn.onclick = () => { if (!isSpinning && bet < 10) { bet++; updateBetUI(); } };
