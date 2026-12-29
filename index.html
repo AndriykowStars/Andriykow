@@ -678,6 +678,7 @@
 
       <!-- 2. Рекламні завдання (AdsGram) -->
       <div id="adsgramTaskMount"></div>
+      <button id="skipAdsgramBtn" class="secondary-btn" type="button" style="margin-top:8px;">Пропустити завдання</button>
       <div id="taskStatus" class="status"></div>
     </div>
   </section>
@@ -1002,6 +1003,13 @@ function openMyChannel() {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       window.addEventListener('focus', () => { if (waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       mountAdsgramTask();
+      const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
+      if (skipAdsgramBtn) {
+        skipAdsgramBtn.onclick = () => {
+          taskStatus.textContent = 'Шукаємо інше завдання...';
+          mountAdsgramTask();
+        };
+      }
   betSlider.oninput = (e) => { if (!isSpinning) { bet = Number(e.target.value); updateBetUI(); } };
   betMinusBtn.onclick = () => { if (!isSpinning && bet > 1) { bet--; updateBetUI(); } };
   betPlusBtn.onclick = () => { if (!isSpinning && bet < 10) { bet++; updateBetUI(); } };
