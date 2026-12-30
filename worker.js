@@ -173,6 +173,12 @@ async function buildClientState(env, userId) {
   const adLeft = Math.max(0, 10 - claims.length);
   const adWaitMs = adLeft > 0 ? 0 : Math.max(0, claims[claims.length - 10].claimed_at + 24 * 60 * 60 * 1000 - Date.now());
 
+  const activeMines = await env.DB.prepare(
+    "SELECT bet_x10, mines_count, revealed_json, multiplier_x100, status FROM mines_games WHERE user_id = ? AND status = 'active'"
+  ).bind(userId).first();
+  const activeRocket = await env.DB.prepare(
+    "SELECT bet_x10, auto_cashout_x100, started_at, status FROM rocket_games WHERE user_id = ? AND status = 'active'"
+  ).bind(userId).first();
   return {
     adLeft,
     adWaitMs,
@@ -185,9 +191,7 @@ async function buildClientState(env, userId) {
     channel2Claimed: Boolean(ch2),
     referralsCount: user.referrals_count,
     inventory: invRes.results || [],
-  };
-}
-activeMines: activeMines ? {
+    activeMines: activeMines ? {
       bet: formatRosesFromX10(activeMines.bet_x10),
       minesCount: activeMines.mines_count,
       revealed: JSON.parse(activeMines.revealed_json),
@@ -198,6 +202,8 @@ activeMines: activeMines ? {
       autoCashout: activeRocket.auto_cashout_x100 ? activeRocket.auto_cashout_x100 / 100 : null,
       startedAt: activeRocket.started_at,
     } : null,
+  };
+}
   function calcMinesMultiplierX100(minesCount, revealedCount) {
   if (revealedCount <= 0) return 100;
   const tables = {
@@ -649,12 +655,6 @@ export default {
 
         return json({ ok: true }, 200, headers);
       }
-const activeMines = await env.DB.prepare(
-    "SELECT bet_x10, mines_count, revealed_json, multiplier_x100, status FROM mines_games WHERE user_id = ? AND status = 'active'"
-  ).bind(userId).first();
-  const activeRocket = await env.DB.prepare(
-    "SELECT bet_x10, auto_cashout_x100, started_at, status FROM rocket_games WHERE user_id = ? AND status = 'active'"
-  ).bind(userId).first();
       if (url.pathname === '/api/promo/delete') {
         if (!isAdmin) return json({ error: 'Доступ лише для адміна' }, 403, headers);
         const code = String(body.code || '').trim().toUpperCase();
