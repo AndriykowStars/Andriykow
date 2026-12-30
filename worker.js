@@ -602,7 +602,12 @@ export default {
 
         return json({ ok: true }, 200, headers);
       }
-
+const activeMines = await env.DB.prepare(
+    "SELECT bet_x10, mines_count, revealed_json, multiplier_x100, status FROM mines_games WHERE user_id = ? AND status = 'active'"
+  ).bind(userId).first();
+  const activeRocket = await env.DB.prepare(
+    "SELECT bet_x10, auto_cashout_x100, started_at, status FROM rocket_games WHERE user_id = ? AND status = 'active'"
+  ).bind(userId).first();
       if (url.pathname === '/api/promo/delete') {
         if (!isAdmin) return json({ error: 'Доступ лише для адміна' }, 403, headers);
         const code = String(body.code || '').trim().toUpperCase();
