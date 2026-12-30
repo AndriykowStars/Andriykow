@@ -851,14 +851,32 @@ const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult = $('
     if (!res.ok) throw new Error(data.error || 'Помилка сервера');
     return data;
   }
+  let adFreeAt = 0;
+  let adBusy = false;
+  function updateAdBtn() {
+    const btn = document.getElementById('watchAdBtn');
+    if (!btn || adBusy || state.adLeft === undefined) return;
+    if (state.adLeft > 0) {
+      btn.disabled = false;
+      btn.textContent = `Дивитись рекламу (+0.2 🌹) · залишилось ${state.adLeft}`;
+      return;
+    }
+    const wait = adFreeAt - Date.now();
+    btn.disabled = true;
+    btn.textContent = wait > 0 ? `Ліміт. Наступна через ${fmtT(wait)}` : 'Оновлюємо...';
+    if (wait <= 0 && Date.now() - adFreeAt > 3000) { adFreeAt = Date.now(); syncState(); }
+  }
+  setInterval(updateAdBtn, 1000);
   function applyState(next) {
     if (!next) return;
     state = { ...state, ...next };
+    if (next.adWaitMs !== undefined) adFreeAt = Date.now() + next.adWaitMs;
     updateUI(); startCooldownLoop();
     adminPromoCard.classList.toggle('hidden', !state.isAdmin);
   }
   function updateUI() {
     roseCountEl.textContent = fmtR(state.roses);
+    updateAdBtn();
     referralsCountEl.textContent = String(state.referralsCount || 0);
     paidCaseSub.textContent = state.paidCaseCredits > 0 ? `Є оплачене відкриття: ${state.paidCaseCredits}` : '3 🌹 або Мішка';
     openPaidCaseBtn.textContent = state.paidCaseCredits > 0 ? 'Відкрити кейс' : 'Відкрити за 5 ⭐';
@@ -1066,6 +1084,7 @@ function openMyChannel() {
         watchAdBtn.onclick = () => {
           if (!adController) { taskStatus.textContent = 'Вкажи цифровий ADSGRAM_REWARD_BLOCK_ID'; return; }
           watchAdBtn.disabled = true;
+          adBusy = true;
           adController.show()
             .then(async () => {
               // Троянди нараховує лише сервер через Reward URL, тут тільки чекаємо й оновлюємо баланс
@@ -1085,6 +1104,8 @@ function openMyChannel() {
             })
             .finally(() => {
               watchAdBtn.disabled = false;
+              adBusy = false;
+              updateAdBtn();
             });
         };
       }
