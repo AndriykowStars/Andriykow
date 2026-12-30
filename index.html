@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -1069,12 +1068,20 @@ function openMyChannel() {
           watchAdBtn.disabled = true;
           adController.show()
             .then(async () => {
-              const data = await apiPost('/api/task/adsgram', { blockId: ADSGRAM_REWARD_BLOCK_ID });
-              applyState(data.state);
-              taskStatus.textContent = 'Рекламу переглянуто: +0.2 🌹';
+              // Троянди нараховує лише сервер через Reward URL, тут тільки чекаємо й оновлюємо баланс
+              const before = state.roses;
+              taskStatus.textContent = 'Перевіряємо нагороду...';
+              for (let i = 0; i < 5 && state.roses <= before; i++) {
+                await new Promise((r) => setTimeout(r, 2000));
+                await syncState();
+              }
+              taskStatus.textContent = state.roses > before
+                ? 'Рекламу переглянуто: +0.2 🌹'
+                : 'Нагорода ще не надійшла. Можливо, досягнуто ліміт.';
             })
-            .catch(() => {
-              taskStatus.textContent = 'Реклама зараз недоступна або закрита';
+            .catch((err) => {
+              taskStatus.textContent = 'Реклама не зарахована: ' + (err?.description || err?.message || 'невідома причина');
+              syncState();
             })
             .finally(() => {
               watchAdBtn.disabled = false;
