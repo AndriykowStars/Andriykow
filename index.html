@@ -1159,7 +1159,7 @@ function openMyChannel() {
           nextTaskTimer = setTimeout(async () => {
             await syncState();
             taskStatus.textContent = '';
-            mountAdsgramTask();
+if (isInsideTelegram) mountAdsgramTask();
           }, 1500);
         });
         el.addEventListener('onBannerNotFound', () => { taskStatus.textContent = 'Зараз немає доступних завдань'; });
@@ -1171,12 +1171,12 @@ function openMyChannel() {
       checkMyChannelBtn.onclick = checkMyChannel;
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
       window.addEventListener('focus', () => { if (waitingMyChannelCheck && !state.myChannelClaimed) checkMyChannel(); });
-      mountAdsgramTask();
+   if (isInsideTelegram) mountAdsgramTask();
    const skipAdsgramBtn = document.getElementById('skipAdsgramBtn');
       if (skipAdsgramBtn) {
         skipAdsgramBtn.onclick = () => {
           taskStatus.textContent = 'Шукаємо інше завдання...';
-          mountAdsgramTask();
+if (isInsideTelegram) mountAdsgramTask();
           setTimeout(() => {
             if (taskStatus.textContent === 'Шукаємо інше завдання...') taskStatus.textContent = '';
           }, 1500);
