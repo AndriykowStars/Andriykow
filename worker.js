@@ -661,7 +661,172 @@ const activeMines = await env.DB.prepare(
         await env.DB.prepare('DELETE FROM promos WHERE code = ?').bind(code).run();
         return json({ ok: true }, 200, headers);
       }
+// === МІНИ ===
+      if (url.pathname === '/api/mines/start') {
+        const bet = Number(body.bet);
+        const minesCount = Number(body.minesCount);
+        const betX10 = Math.round(bet * 10);
+        if (![5, 10, 15, 20].includes(minesCount)) {
+          return json({ error: 'Обери 5, 10, 15 або 20 мін' }, 400, headers);
+        }
+        if (!Number.isFinite(betX10) || betX10 < 10) {
+          return json({ error: 'Мінімальна ставка — 1 🌹' }, 400, headers);
+        }
+        const existing = await env.DB.prepare(
+          "SELECT status FROM mines_games WHERE user_id = ? AND status = 'active'"
+        ).bind(userId).first();
+        if (existing) return json({ error: 'Спочатку заверши поточну гру' }, 409, headers);
 
+        const upd = await env.DB.prepare(
+          'UPDATE users SET roses_x10 = roses_x10 - ? WHERE user_id = ? AND roses_x10 >= ?'
+        ).bind(betX10, userId, betX10).run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          return json({ error: 'Недостатньо троянд' }, 400, headers);
+        }
+
+        const mines = generateMinesPositions(minesCount);
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO mines_games (user_id, bet_x10, mines_count, mines_json, revealed_json, multiplier_x100, status, created_at) VALUES (?, ?, ?, ?, '[]', 100, 'active', ?)"
+        ).bind(userId, betX10, minesCount, JSON.stringify(mines), Date.now()).run();
+
+        const state = await buildClientState(env, userId);
+        return json({ ok: true, state }, 200, headers);
+      }
+
+      if (url.pathname === '/api/mines/reveal') {
+        const index = Number(body.index);
+        if (!Number.isInteger(index) || index < 0 || index > 24) {
+          return json({ error: 'Некоректна клітинка' }, 400, headers);
+        }
+        const game = await env.DB.prepare(
+          "SELECT * FROM mines_games WHERE user_id = ? AND status = 'active'"
+        ).bind(userId).first();
+        if (!game) return json({ error: 'Немає активної гри' }, 400, headers);
+
+        const mines = JSON.parse(game.mines_json);
+        const revealed = JSON.parse(game.revealed_json);
+        if (revealed.includes(index)) {
+          return json({ error: 'Клітинка вже відкрита' }, 400, headers);
+        }
+
+        if (mines.includes(index)) {
+          await env.DB.prepare("UPDATE mines_games SET status = 'lost' WHERE user_id = ?")
+            .bind(userId).run();
+          const state = await buildClientState(env, userId);
+          return json({ hitMine: true, mines, state }, 200, headers);
+        }
+
+        revealed.push(index);
+        const multX100 = calcMinesMultiplierX100(game.mines_count, revealed.length);
+        const safeTotal = 25 - game.mines_count;
+
+        if (revealed.length >= safeTotal) {
+          const winX10 = Math.floor((game.bet_x10 * multX100) / 100);
+          await env.DB.prepare("UPDATE mines_games SET status = 'won', revealed_json = ?, multiplier_x100 = ? WHERE user_id = ?")
+            .bind(JSON.stringify(revealed), multX100, userId).run();
+          await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?')
+            .bind(winX10, userId).run();
+          const state = await buildClientState(env, userId);
+          return json({ hitMine: false, completed: true, win: formatRosesFromX10(winX10), multiplier: multX100 / 100, revealed, mines, state }, 200, headers);
+        }
+
+        await env.DB.prepare('UPDATE mines_games SET revealed_json = ?, multiplier_x100 = ? WHERE user_id = ?')
+          .bind(JSON.stringify(revealed), multX100, userId).run();
+        const state = await buildClientState(env, userId);
+        return json({ hitMine: false, completed: false, multiplier: multX100 / 100, revealed, state }, 200, headers);
+      }
+
+      if (url.pathname === '/api/mines/cashout') {
+        const game = await env.DB.prepare(
+          "SELECT * FROM mines_games WHERE user_id = ? AND status = 'active'"
+        ).bind(userId).first();
+        if (!game) return json({ error: 'Немає активної гри' }, 400, headers);
+
+        const revealed = JSON.parse(game.revealed_json);
+        if (revealed.length === 0) return json({ error: 'Відкрий хоча б 1 клітинку' }, 400, headers);
+
+        const winX10 = Math.floor((game.bet_x10 * game.multiplier_x100) / 100);
+        const mines = JSON.parse(game.mines_json);
+        await env.DB.prepare("UPDATE mines_games SET status = 'cashed' WHERE user_id = ?")
+          .bind(userId).run();
+        await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?')
+          .bind(winX10, userId).run();
+
+        const state = await buildClientState(env, userId);
+        return json({ win: formatRosesFromX10(winX10), multiplier: game.multiplier_x100 / 100, mines, state }, 200, headers);
+      }
+
+      // === РАКЕТА ===
+      if (url.pathname === '/api/rocket/start') {
+        const bet = Number(body.bet);
+        const betX10 = Math.round(bet * 10);
+        const autoCashout = body.autoCashout ? Math.round(Number(body.autoCashout) * 100) : null;
+        if (!Number.isFinite(betX10) || betX10 < 10) {
+          return json({ error: 'Мінімальна ставка — 1 🌹' }, 400, headers);
+        }
+        const upd = await env.DB.prepare(
+          'UPDATE users SET roses_x10 = roses_x10 - ? WHERE user_id = ? AND roses_x10 >= ?'
+        ).bind(betX10, userId, betX10).run();
+        if (!upd.meta || upd.meta.changes === 0) {
+          return json({ error: 'Недостатньо троянд' }, 400, headers);
+        }
+
+        const crashX100 = generateRocketCrashX100();
+        const startedAt = Date.now();
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO rocket_games (user_id, bet_x10, crash_x100, auto_cashout_x100, started_at, status) VALUES (?, ?, ?, ?, ?, 'active')"
+        ).bind(userId, betX10, crashX100, autoCashout, startedAt).run();
+
+        const state = await buildClientState(env, userId);
+        return json({ ok: true, startedAt, state }, 200, headers);
+      }
+
+      if (url.pathname === '/api/rocket/check') {
+        const game = await env.DB.prepare(
+          "SELECT * FROM rocket_games WHERE user_id = ? AND status = 'active'"
+        ).bind(userId).first();
+        if (!game) return json({ active: false }, 200, headers);
+
+        const currentX100 = getRocketMultAtTimeX100(Date.now() - game.started_at);
+
+        // Якщо спрацював автовивід і ракета ще не впала
+        if (game.auto_cashout_x100 && currentX100 >= game.auto_cashout_x100 && game.auto_cashout_x100 <= game.crash_x100) {
+          const winX10 = Math.floor((game.bet_x10 * game.auto_cashout_x100) / 100);
+          await env.DB.prepare("UPDATE rocket_games SET status = 'cashed' WHERE user_id = ?").bind(userId).run();
+          await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?').bind(winX10, userId).run();
+          const state = await buildClientState(env, userId);
+          return json({ active: false, cashed: true, auto: true, multiplier: game.auto_cashout_x100 / 100, win: formatRosesFromX10(winX10), state }, 200, headers);
+        }
+
+        // Якщо ракета впала
+        if (currentX100 >= game.crash_x100) {
+          await env.DB.prepare("UPDATE rocket_games SET status = 'crashed' WHERE user_id = ?").bind(userId).run();
+          const state = await buildClientState(env, userId);
+          return json({ active: false, crashed: true, crashAt: game.crash_x100 / 100, state }, 200, headers);
+        }
+
+        return json({ active: true, multiplier: currentX100 / 100 }, 200, headers);
+      }
+
+      if (url.pathname === '/api/rocket/cashout') {
+        const game = await env.DB.prepare(
+          "SELECT * FROM rocket_games WHERE user_id = ? AND status = 'active'"
+        ).bind(userId).first();
+        if (!game) return json({ error: 'Ракета не запущена' }, 400, headers);
+
+        const currentX100 = getRocketMultAtTimeX100(Date.now() - game.started_at);
+        if (currentX100 >= game.crash_x100) {
+          await env.DB.prepare("UPDATE rocket_games SET status = 'crashed' WHERE user_id = ?").bind(userId).run();
+          const state = await buildClientState(env, userId);
+          return json({ crashed: true, crashAt: game.crash_x100 / 100, state }, 200, headers);
+        }
+
+        const winX10 = Math.floor((game.bet_x10 * currentX100) / 100);
+        await env.DB.prepare("UPDATE rocket_games SET status = 'cashed' WHERE user_id = ?").bind(userId).run();
+        await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?').bind(winX10, userId).run();
+        const state = await buildClientState(env, userId);
+        return json({ cashed: true, multiplier: currentX100 / 100, win: formatRosesFromX10(winX10), state }, 200, headers);
+      }
       return json({ error: 'Невідомий маршрут' }, 404, headers);
     }
 
