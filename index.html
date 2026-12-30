@@ -960,8 +960,8 @@
   let bet = 1, isOpening = false, isOpeningPaid = false, isSpinning = false, wheelAngle = 0, cooldownTimer = null;
   const $ = (id) => document.getElementById(id);
   const roseCountEl = $('roseCount'), openModalBtn =$('openModalBtn'), closeModalBtn = $('closeModalBtn'), modalBackdrop =$('modalBackdrop'), buyBtn = $('buyBtn'), statusText =$('statusText');
-  const pageCase = $('pageCase'), pageWheel =$('pageWheel'), pageInventory = $('pageInventory'), pagePromo =$('pagePromo');
-  const navCaseBtn = $('navCaseBtn'), navWheelBtn =$('navWheelBtn'), navInvBtn = $('navInvBtn'), navPromoBtn =$('navPromoBtn');
+  const pageCase = $('pageCase'), pageWheel =$('pageWheel'), pageInventory = $('pageInventory'), pagePromo =$('pagePromo');, pageGames = $('pageGames')
+  const navCaseBtn = $('navCaseBtn'), navWheelBtn =$('navWheelBtn'), navInvBtn = $('navInvBtn'), navPromoBtn =$('navPromoBtn');, navGamesBtn = $('navGamesBtn')
 const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult = $('caseResult');
       const paidCaseIcon = $('paidCaseIcon'), paidCaseSub = $('paidCaseSub'), paidCaseResult = $('paidCaseResult'), openPaidCaseBtn = $('openPaidCaseBtn');
       const myChannelTaskWrap = $('myChannelTaskWrap'), joinMyChannelBtn = $('joinMyChannelBtn'), checkMyChannelBtn = $('checkMyChannelBtn'), adsgramTaskMount = $('adsgramTaskMount'), taskStatus = $('taskStatus');
@@ -1031,7 +1031,9 @@ const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult = $('
   function switchPage(t) {
     pageCase.classList.toggle('active', t === 'case'); pageWheel.classList.toggle('active', t === 'wheel');
     pageInventory.classList.toggle('active', t === 'inventory'); pagePromo.classList.toggle('active', t === 'promo');
+    pageGames.classList.toggle('active', t === 'games');
     navCaseBtn.classList.toggle('active', t === 'case'); navWheelBtn.classList.toggle('active', t === 'wheel');
+    navGamesBtn.classList.toggle('active', t === 'games');
     navInvBtn.classList.toggle('active', t === 'inventory'); navPromoBtn.classList.toggle('active', t === 'promo');
     if (t === 'wheel') drawWheel(wheelAngle);
     if (t === 'promo' && state.isAdmin) loadAdminPromos();
