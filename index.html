@@ -7,6 +7,82 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
+    .mines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .mine-cell {
+      aspect-ratio: 1;
+      border: 1px solid #3f4248;
+      border-radius: 8px;
+      background: #1e1f22;
+      color: #f3f4f6;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mine-cell.safe {
+      background: #234d2c;
+      border-color: #3a8b4d;
+    }
+    .mine-cell.boom {
+      background: #5c1f24;
+      border-color: #d9534f;
+    }
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      border: 1px solid #3f4248;
+      background: #1e1f22;
+      color: #d1d5db;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: #d99b26;
+      color: #1e1f22;
+      border-color: #d99b26;
+    }
+    .rocket-sky {
+      position: relative;
+      height: 150px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #111318 0%, #1e222b 100%);
+      border: 1px solid #3f4248;
+      overflow: hidden;
+      margin: 10px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rocket-mult {
+      font-size: 32px;
+      font-weight: 800;
+      color: #f3f4f6;
+      z-index: 2;
+    }
+    .rocket-mult.crashed { color: #ef4444; }
+    .rocket-mult.cashed { color: #22c55e; }
+    .rocket-emoji {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      font-size: 28px;
+      transition: bottom 0.12s linear;
+    }
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
