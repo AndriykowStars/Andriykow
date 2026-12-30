@@ -187,7 +187,54 @@ async function buildClientState(env, userId) {
     inventory: invRes.results || [],
   };
 }
+activeMines: activeMines ? {
+      bet: formatRosesFromX10(activeMines.bet_x10),
+      minesCount: activeMines.mines_count,
+      revealed: JSON.parse(activeMines.revealed_json),
+      multiplier: activeMines.multiplier_x100 / 100,
+    } : null,
+    activeRocket: activeRocket ? {
+      bet: formatRosesFromX10(activeRocket.bet_x10),
+      autoCashout: activeRocket.auto_cashout_x100 ? activeRocket.auto_cashout_x100 / 100 : null,
+      startedAt: activeRocket.started_at,
+    } : null,
+  function calcMinesMultiplierX100(minesCount, revealedCount) {
+  if (revealedCount <= 0) return 100;
+  const tables = {
+    5: [120, 140, 170, 200, 300, 450, 600, 800, 1100, 1500, 2000, 2700, 3600, 5000, 7000, 10000, 15000, 22000, 32000, 50000],
+    10: [140, 200, 300, 600, 900, 1800, 2700, 5400, 8100, 16200, 24000, 48000, 72000, 144000, 216000],
+    15: [160, 320, 480, 960, 1440, 2880, 4320, 8640, 12960, 25920],
+    20: [200, 400, 800, 1600, 3200],
+  };
+  const arr = tables[minesCount] || tables[5];
+  return arr[Math.min(revealedCount - 1, arr.length - 1)];
+}
 
+function generateMinesPositions(count) {
+  const arr = Array.from({ length: 25 }, (_, i) => i);
+  const buf = new Uint32Array(25);
+  crypto.getRandomValues(buf);
+  for (let i = 24; i > 0; i--) {
+    const j = buf[i] % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr.slice(0, count);
+}
+
+function generateRocketCrashX100() {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  const r = Math.max(0.0001, buf[0] / 0x100000000);
+  // 5% шанс моментального крашу ~1.00x, інакше плавний розподіл
+  if (r < 0.05) return 100;
+  const raw = Math.floor((0.94 / (1 - r)) * 100);
+  return Math.max(101, Math.min(raw, 2500)); // від 1.01x до 25.00x
+}
+
+function getRocketMultAtTimeX100(elapsedMs) {
+  const t = Math.max(0, elapsedMs) / 1000;
+  return Math.floor(100 * Math.pow(1.18, t * 2.2));
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
