@@ -1269,6 +1269,144 @@ function openMyChannel() {
     } catch (e) { statusText.textContent = e.message; }
     buyBtn.disabled = false;
   };
+    // === МІНИ ТА РАКЕТА ===
+  let selectedMines = 5, minesActive = false, minesRevealed = [], minesAll = [];
+  let selectedAuto = 0, rocketTimer = null, rocketActive = false;
+
+  const minesGrid = $('minesGrid'), minesMultText = $('minesMultText'), minesStatus = $('minesStatus');
+  const minesStartBtn = $('minesStartBtn'), minesCashoutBtn = $('minesCashoutBtn'), minesBetInput = $('minesBetInput');
+  const rocketMultText = $('rocketMultText'), rocketEmoji = $('rocketEmoji'), rocketStatus = $('rocketStatus');
+  const rocketStartBtn = $('rocketStartBtn'), rocketCashoutBtn = $('rocketCashoutBtn'), rocketBetInput = $('rocketBetInput');
+
+  $('tabMinesBtn').onclick = () => {
+    $('minesPanel').classList.remove('hidden'); $('rocketPanel').classList.add('hidden');
+    $('tabMinesBtn').className = 'action-btn'; $('tabRocketBtn').className = 'secondary-btn';
+  };
+  $('tabRocketBtn').onclick = () => {
+    $('rocketPanel').classList.remove('hidden'); $('minesPanel').classList.add('hidden');
+    $('tabRocketBtn').className = 'action-btn'; $('tabMinesBtn').className = 'secondary-btn';
+  };
+
+  $('minesCountChips').onclick = (e) => {
+    const b = e.target.closest('button[data-mines]'); if (!b || minesActive) return;
+    selectedMines = Number(b.dataset.mines);
+    $('minesCountChips').querySelectorAll('.chip-btn').forEach((x) => x.classList.toggle('active', x === b));
+  };
+  $('autoCashoutChips').onclick = (e) => {
+    const b = e.target.closest('button[data-auto]'); if (!b || rocketActive) return;
+    selectedAuto = Number(b.dataset.auto);
+    $('autoCashoutChips').querySelectorAll('.chip-btn').forEach((x) => x.classList.toggle('active', x === b));
+  };
+
+  function renderMinesGrid() {
+    minesGrid.innerHTML = Array.from({ length: 25 }, (_, i) => {
+      const isRev = minesRevealed.includes(i);
+      const isMine = minesAll.includes(i);
+      const cls = isMine ? 'mine-cell boom' : (isRev ? 'mine-cell safe' : 'mine-cell');
+      const txt = isMine ? '💣' : (isRev ? '💎' : '');
+      return `<button class="${cls}" type="button" data-idx="${i}" ${!minesActive || isRev ? 'disabled' : ''}>${txt}</button>`;
+    }).join('');
+  }
+
+  minesStartBtn.onclick = async () => {
+    minesStartBtn.disabled = true; minesStatus.textContent = '';
+    try {
+      const d = await apiPost('/api/mines/start', { bet: Number(minesBetInput.value), minesCount: selectedMines });
+      minesActive = true; minesRevealed = []; minesAll = [];
+      minesMultText.textContent = 'Множник: 1.00×';
+      minesCashoutBtn.disabled = true;
+      applyState(d.state); renderMinesGrid();
+    } catch (e) { minesStatus.textContent = e.message; minesStartBtn.disabled = false; }
+  };
+
+  minesGrid.onclick = async (e) => {
+    const b = e.target.closest('button[data-idx]'); if (!b || !minesActive) return;
+    b.disabled = true;
+    try {
+      const d = await apiPost('/api/mines/reveal', { index: Number(b.dataset.idx) });
+      if (d.hitMine) {
+        minesActive = false; minesAll = d.mines || []; minesStartBtn.disabled = false; minesCashoutBtn.disabled = true;
+        minesStatus.textContent = 'Бум! Ти натрапив на міну';
+        applyState(d.state); renderMinesGrid();
+      } else {
+        minesRevealed = d.revealed || [];
+        minesMultText.textContent = `Множник: ${Number(d.multiplier).toFixed(2)}×`;
+        minesCashoutBtn.disabled = false;
+        if (d.completed) {
+          minesActive = false; minesAll = d.mines || []; minesStartBtn.disabled = false; minesCashoutBtn.disabled = true;
+          minesStatus.textContent = `Усі відкрито! Виграш +${fmtR(d.win)} 🌹`;
+        }
+        applyState(d.state); renderMinesGrid();
+      }
+    } catch (err) { minesStatus.textContent = err.message; b.disabled = false; }
+  };
+
+  minesCashoutBtn.onclick = async () => {
+    minesCashoutBtn.disabled = true;
+    try {
+      const d = await apiPost('/api/mines/cashout', {});
+      minesActive = false; minesAll = d.mines || []; minesStartBtn.disabled = false;
+      minesStatus.textContent = `Виведено +${fmtR(d.win)} 🌹 (${Number(d.multiplier).toFixed(2)}×)`;
+      applyState(d.state); renderMinesGrid();
+    } catch (e) { minesStatus.textContent = e.message; minesCashoutBtn.disabled = false; }
+  };
+
+  function stopRocketPoll() { if (rocketTimer) { clearInterval(rocketTimer); rocketTimer = null; } }
+  function startRocketPoll() {
+    stopRocketPoll();
+    rocketTimer = setInterval(async () => {
+      try {
+        const d = await apiPost('/api/rocket/check', {});
+        if (d.active) {
+          const m = Number(d.multiplier);
+          rocketMultText.textContent = `${m.toFixed(2)}×`;
+          rocketEmoji.style.bottom = `${Math.min(110, 10 + (m - 1) * 18)}px`;
+        } else {
+          stopRocketPoll(); rocketActive = false; rocketStartBtn.disabled = false; rocketCashoutBtn.disabled = true;
+          if (d.cashed) {
+            rocketMultText.className = 'rocket-mult cashed';
+            rocketMultText.textContent = `${Number(d.multiplier).toFixed(2)}×`;
+            rocketStatus.textContent = `${d.auto ? 'Автовивід' : 'Виведено'}: +${fmtR(d.win)} 🌹`;
+          } else if (d.crashed) {
+            rocketMultText.className = 'rocket-mult crashed';
+            rocketMultText.textContent = `💥 ${Number(d.crashAt).toFixed(2)}×`;
+            rocketStatus.textContent = 'Ракета впала!';
+          }
+          if (d.state) applyState(d.state);
+        }
+      } catch {}
+    }, 300);
+  }
+
+  rocketStartBtn.onclick = async () => {
+    rocketStartBtn.disabled = true; rocketStatus.textContent = ''; rocketMultText.className = 'rocket-mult';
+    rocketEmoji.style.bottom = '10px';
+    try {
+      const d = await apiPost('/api/rocket/start', { bet: Number(rocketBetInput.value), autoCashout: selectedAuto || null });
+      rocketActive = true; rocketCashoutBtn.disabled = false;
+      applyState(d.state); startRocketPoll();
+    } catch (e) { rocketStatus.textContent = e.message; rocketStartBtn.disabled = false; }
+  };
+
+  rocketCashoutBtn.onclick = async () => {
+    rocketCashoutBtn.disabled = true;
+    try {
+      const d = await apiPost('/api/rocket/cashout', {});
+      stopRocketPoll(); rocketActive = false; rocketStartBtn.disabled = false;
+      if (d.cashed) {
+        rocketMultText.className = 'rocket-mult cashed';
+        rocketMultText.textContent = `${Number(d.multiplier).toFixed(2)}×`;
+        rocketStatus.textContent = `Виведено: +${fmtR(d.win)} 🌹`;
+      } else if (d.crashed) {
+        rocketMultText.className = 'rocket-mult crashed';
+        rocketMultText.textContent = `💥 ${Number(d.crashAt).toFixed(2)}×`;
+        rocketStatus.textContent = 'Не встиг, ракета впала!';
+      }
+      applyState(d.state);
+    } catch (e) { rocketStatus.textContent = e.message; }
+  };
+
+  renderMinesGrid();
   updateUI(); updateBetUI(); startCooldownLoop(); syncState();
 })();
   </script>
