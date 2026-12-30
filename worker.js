@@ -165,7 +165,17 @@ async function buildClientState(env, userId) {
     "SELECT 1 AS ok FROM adsgram_claims WHERE user_id = ? AND block_id = 'channel:@ultrastare' LIMIT 1"
   ).bind(userId).first();
 
+  // Ліміт реклами: 10 нагород за 24 години
+  const claimsRes = await env.DB.prepare(
+    'SELECT claimed_at FROM adsgram_claims WHERE user_id = ? AND claimed_at > ? ORDER BY claimed_at ASC'
+  ).bind(userId, Date.now() - 24 * 60 * 60 * 1000).all();
+  const claims = claimsRes.results || [];
+  const adLeft = Math.max(0, 10 - claims.length);
+  const adWaitMs = adLeft > 0 ? 0 : Math.max(0, claims[claims.length - 10].claimed_at + 24 * 60 * 60 * 1000 - Date.now());
+
   return {
+    adLeft,
+    adWaitMs,
     userId,
     isAdmin,
     roses: formatRosesFromX10(user.roses_x10),
