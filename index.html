@@ -1121,7 +1121,8 @@ const openCaseBtn = $('openCaseBtn'), caseIcon = $('caseIcon'), caseResult = $('
       promoList.innerHTML = (d.promos || []).length ? d.promos.map((p) => `<div class="promo-item"><div><div class="promo-code">${p.code}</div><div class="promo-meta">${p.used}/${p.maxUses} · +${fmtR(p.reward)} 🌹</div></div><button class="promo-del" type="button" data-del-code="${p.code}">×</button></div>`).join('') : '<div class="promo-meta" style="text-align:center;">Немає промокодів</div>';
     } catch (e) { createPromoStatus.textContent = e.message; }
   }
-  navCaseBtn.onclick = () => switchPage('case'); navWheelBtn.onclick = () => switchPage('wheel'); navInvBtn.onclick = () => switchPage('inventory'); navPromoBtn.onclick = () => switchPage('promo');
+  navCaseBtn.onclick = () => switchPage('case'); navWheelBtn.onclick = () => switchPage('wheel'); navInvBtn.onclick = () => switchPage('inventory'); navPromoBtn.onclick= () => switchPage('promo');
+    navGamesBtn.onclick = () => switchPage('games');
   openCaseBtn.onclick = openFreeCase; openPaidCaseBtn.onclick = openPaidCase;
 function openMyChannel() {
         if (!MY_CHANNEL_URL) { taskStatus.textContent = 'Вкажи посилання MY_CHANNEL_URL у коді'; return; }
