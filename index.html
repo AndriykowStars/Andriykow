@@ -867,11 +867,67 @@
       <div id="promoList" class="promo-list"></div>
     </div>
   </section>
+<!-- Сторінка 5: Мініігри (Міни та Ракета) -->
+  <section id="pageGames" class="page" aria-label="Мініігри">
+    <div class="card">
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button id="tabMinesBtn" class="action-btn" type="button">💣 Міни</button>
+        <button id="tabRocketBtn" class="secondary-btn" type="button">🚀 Ракета</button>
+      </div>
 
+      <!-- МІНИ -->
+      <div id="minesPanel">
+        <div class="subtitle">Кількість мін (5×5)</div>
+        <div id="minesCountChips" class="chip-row">
+          <button class="chip-btn active" type="button" data-mines="5">5 мін</button>
+          <button class="chip-btn" type="button" data-mines="10">10 мін</button>
+          <button class="chip-btn" type="button" data-mines="15">15 мін</button>
+          <button class="chip-btn" type="button" data-mines="20">20 мін</button>
+        </div>
+        <div class="bet-box">
+          <div class="bet-row"><span>Ставка (🌹)</span></div>
+          <input id="minesBetInput" class="field-input" type="number" min="1" step="1" value="1">
+        </div>
+        <div id="minesMultText" class="result-text">Множник: 1.00×</div>
+        <div id="minesGrid" class="mines-grid"></div>
+        <div class="btn-row">
+          <button id="minesStartBtn" class="action-btn" type="button">Почати</button>
+          <button id="minesCashoutBtn" class="secondary-btn" type="button" disabled>Вивести</button>
+        </div>
+        <div id="minesStatus" class="status"></div>
+      </div>
+
+      <!-- РАКЕТА -->
+      <div id="rocketPanel" class="hidden">
+        <div class="bet-box">
+          <div class="bet-row"><span>Ставка (🌹)</span></div>
+          <input id="rocketBetInput" class="field-input" type="number" min="1" step="1" value="1">
+        </div>
+        <div class="subtitle" style="margin-bottom:6px;">Автовивід</div>
+        <div id="autoCashoutChips" class="chip-row">
+          <button class="chip-btn active" type="button" data-auto="0">Вручну</button>
+          <button class="chip-btn" type="button" data-auto="2">2×</button>
+          <button class="chip-btn" type="button" data-auto="3">3×</button>
+          <button class="chip-btn" type="button" data-auto="4">4×</button>
+          <button class="chip-btn" type="button" data-auto="5">5×</button>
+        </div>
+        <div class="rocket-sky">
+          <div id="rocketMultText" class="rocket-mult">1.00×</div>
+          <div id="rocketEmoji" class="rocket-emoji">🚀</div>
+        </div>
+        <div class="btn-row">
+          <button id="rocketStartBtn" class="action-btn" type="button">Старт</button>
+          <button id="rocketCashoutBtn" class="secondary-btn" type="button" disabled>Вивести</button>
+        </div>
+        <div id="rocketStatus" class="status"></div>
+      </div>
+    </div>
+  </section>
   <!-- Навігація між сторінками -->
   <nav class="bottom-nav" aria-label="Навігація">
     <button id="navCaseBtn" class="nav-btn active" type="button">🎁 Кейс</button>
     <button id="navWheelBtn" class="nav-btn" type="button">🎡 Колесо</button>
+    <button id="navGamesBtn" class="nav-btn" type="button">🎮 Ігри</button>
     <button id="navInvBtn" class="nav-btn" type="button">🎒 Інвентар</button>
     <button id="navPromoBtn" class="nav-btn" type="button">🎟 Промо</button>
   </nav>
