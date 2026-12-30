@@ -721,7 +721,7 @@ export default {
         const safeTotal = 25 - game.mines_count;
 
         if (revealed.length >= safeTotal) {
-          const winX10 = Math.floor((game.bet_x10 * multX100) / 100);
+          const winX10 = Math.floor((game.bet_x10 * multX100) / 1000) * 10; // лише цілі троянди
           await env.DB.prepare("UPDATE mines_games SET status = 'won', revealed_json = ?, multiplier_x100 = ? WHERE user_id = ?")
             .bind(JSON.stringify(revealed), multX100, userId).run();
           await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?')
@@ -745,7 +745,7 @@ export default {
         const revealed = JSON.parse(game.revealed_json);
         if (revealed.length === 0) return json({ error: 'Відкрий хоча б 1 клітинку' }, 400, headers);
 
-        const winX10 = Math.floor((game.bet_x10 * game.multiplier_x100) / 100);
+        const winX10 = Math.floor((game.bet_x10 * game.multiplier_x100) / 1000) * 10; // лише цілі троянди
         const mines = JSON.parse(game.mines_json);
         await env.DB.prepare("UPDATE mines_games SET status = 'cashed' WHERE user_id = ?")
           .bind(userId).run();
@@ -791,7 +791,7 @@ export default {
 
         // Якщо спрацював автовивід і ракета ще не впала
         if (game.auto_cashout_x100 && currentX100 >= game.auto_cashout_x100 && game.auto_cashout_x100 <= game.crash_x100) {
-          const winX10 = Math.floor((game.bet_x10 * game.auto_cashout_x100) / 100);
+          const winX10 = Math.floor((game.bet_x10 * game.auto_cashout_x100) / 1000) * 10; // лише цілі троянди
           await env.DB.prepare("UPDATE rocket_games SET status = 'cashed' WHERE user_id = ?").bind(userId).run();
           await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?').bind(winX10, userId).run();
           const state = await buildClientState(env, userId);
@@ -821,7 +821,7 @@ export default {
           return json({ crashed: true, crashAt: game.crash_x100 / 100, state }, 200, headers);
         }
 
-        const winX10 = Math.floor((game.bet_x10 * currentX100) / 100);
+        const winX10 = Math.floor((game.bet_x10 * currentX100) / 1000) * 10; // лише цілі троянди
         await env.DB.prepare("UPDATE rocket_games SET status = 'cashed' WHERE user_id = ?").bind(userId).run();
         await env.DB.prepare('UPDATE users SET roses_x10 = roses_x10 + ? WHERE user_id = ?').bind(winX10, userId).run();
         const state = await buildClientState(env, userId);
