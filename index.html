@@ -1410,5 +1410,225 @@ if (isInsideTelegram) mountAdsgramTask();
   updateUI(); updateBetUI(); startCooldownLoop(); syncState();
 })();
   </script>
+<!-- Вставити в index.html перед </body>, ПІСЛЯ основного <script> -->
+<style>
+  body { background: radial-gradient(120% 60% at 50% 0, #1d5c3c, #0a2418 70%) fixed #0a2418; color: #effaf2; }
+  .page { max-width: 420px; }
+  .card, .modal, .currency-bar { background: #123524; border-color: #25583d; }
+  .bet-box, .task-row, .inv-item, .promo-item, .field-input, .secondary-btn, .chip-btn, .mine-cell, .prize-preview, .inv-empty {
+    background-color: #0c281b; border-color: #2c6647; color: #effaf2;
+  }
+  .action-btn, .plus-btn, .inv-btn.primary, .task-btn-slot { background: #2fae66; border-color: #2fae66; color: #04180d; }
+  .action-btn:active, .plus-btn:active, .secondary-btn:active { background: #248a50; }
+  .chip-btn.active { background: #b7f05a; border-color: #b7f05a; color: #10240a; }
+  .subtitle, .status, .task-desc, .prize-val, .promo-meta, .field-label { color: #9fcbb0; }
+  .bet-slider { accent-color: #b7f05a; }
+  .rocket-sky { background: linear-gradient(#06160f, #164a31); border-color: #2c6647; }
+  .mine-cell.safe { background: #2fae66; }
+  .mine-cell.boom { background: #8c2f33; }
+  .wheel-center { background: #123524; border-color: #2c6647; }
+
+  .home-title { margin: 0 0 14px; font-size: 30px; font-weight: 800; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile {
+    position: relative; min-height: 112px; overflow: hidden; border: 1px solid #3d8a60; border-radius: 18px;
+    color: #fff; font: 800 17px/1.1 inherit; font-family: inherit; text-align: left;
+    display: flex; align-items: flex-end; padding: 12px; cursor: pointer;
+    background: linear-gradient(145deg, #1f6b44, #0e3122);
+  }
+  .tile i { position: absolute; right: 6px; top: 6px; font-style: normal; font-size: 46px; }
+  .tile.wide { grid-column: span 2; font-size: 24px; }
+  .tile.wide i { font-size: 70px; right: 14px; top: 14px; }
+  .tile.full { grid-column: span 3; font-size: 24px; }
+  .tile.full i { font-size: 70px; right: 20px; top: 16px; }
+
+  .game-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  #pageGames .card + .card { margin-top: 0; }
+  .bottom-nav { background: #0f2e20; border-color: #2c6647; width: calc(100% - 24px); max-width: 420px; justify-content: space-between; }
+  .nav-btn { color: #9fcbb0; flex: 1; padding: 8px 2px; font-size: 11px; }
+  .nav-btn.active { background: #2fae66; color: #04180d; }
+</style>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html || ''; return e; };
+  document.title = 'Троянди';
+  try { const tg = window.Telegram.WebApp; tg.setHeaderColor('#0a2418'); tg.setBackgroundColor('#0a2418'); } catch {}
+
+  const nav = document.querySelector('.bottom-nav');
+  const oldPromo = $('navPromoBtn');
+
+  // Головна
+  const home = el('section', 'page', '<h1 class="home-title">Головна</h1><div class="tiles"></div>');
+  home.id = 'pageHome';
+  document.body.insertBefore(home, $('pageCase'));
+
+  // Окрема сторінка завдань (тут реклама)
+  const tasks = el('section', 'page');
+  tasks.id = 'pageTasks';
+  tasks.appendChild($('taskStatus').closest('.card'));
+  document.body.insertBefore(tasks, $('pageCase'));
+
+  // Колесо переїжджає до ігор
+  const games = $('pageGames');
+  const gamesCard = games.querySelector('.card');
+  const wheelCard = $('pageWheel').querySelector('.card');
+  games.appendChild(wheelCard);
+  const oldTabs = $('tabMinesBtn').parentElement;
+  oldTabs.classList.add('hidden');
+  const tabs = el('div', 'game-tabs');
+  games.prepend(tabs);
+
+  const tabButtons = {};
+  function showGame(name) {
+    wheelCard.classList.toggle('hidden', name !== 'wheel');
+    gamesCard.classList.toggle('hidden', name === 'wheel');
+    if (name === 'rocket') $('tabRocketBtn').click();
+    if (name === 'mines') $('tabMinesBtn').click();
+    for (const k in tabButtons) tabButtons[k].className = k === name ? 'action-btn' : 'secondary-btn';
+  }
+  [['rocket', '🚀 Ракета'], ['mines', '💣 Міни'], ['wheel', '🎡 Колесо']].forEach(([key, label]) => {
+    const b = el('button', 'secondary-btn', label);
+    b.type = 'button';
+    b.onclick = () => showGame(key);
+    tabButtons[key] = b;
+    tabs.appendChild(b);
+  });
+
+  const navButtons = {};
+  function go(page, game) {
+    if (page === 'pagePromo') oldPromo.click(); // завантажує промокоди для адміна
+    if (game) showGame(game);
+    const show = () => {
+      document.querySelectorAll('.page').forEach((p) => { p.classList.remove('leaving'); p.classList.toggle('active', p.id === page); });
+      back.classList.toggle('hidden', page === 'pageHome');
+      window.scrollTo(0, 0);
+    };
+    const current = document.querySelector('.page.active');
+    clearTimeout(go.timer);
+    if (!current || current.id === page) return show();
+    current.classList.add('leaving');
+    go.timer = setTimeout(show, 180);
+  }
+
+  [
+    ['Ракета', '🚀', 'wide', 'pageGames', 'rocket'],
+    ['Міни', '💣', '', 'pageGames', 'mines'],
+    ['Завдання', '📋', '', 'pageTasks'],
+    ['Колесо', '🎡', 'wide', 'pageGames', 'wheel'],
+    ['Кейси', '🎁', 'full', 'pageCase'],
+    ['Інвентар', '🎒', '', 'pageInventory'],
+    ['Друзі та промокоди', '🎟', 'wide', 'pagePromo'],
+  ].forEach(([name, icon, size, page, game]) => {
+    const t = el('button', 'tile ' + size, `<i aria-hidden="true">${icon}</i>${name}`);
+    t.type = 'button';
+    t.onclick = () => go(page, game);
+    home.querySelector('.tiles').appendChild(t);
+  });
+
+  // Без нижньої смуги: лише меню та кнопка «Назад»
+  nav.remove();
+  const back = el('button', 'back-btn hidden', '‹ Меню');
+  back.type = 'button';
+  back.onclick = () => go('pageHome');
+  document.body.appendChild(back);
+
+  showGame('rocket');
+  go('pageHome');
+})();
+</script>
+
+
+<style>
+  body { padding-bottom: 24px; }
+  .back-btn { position: fixed; top: 16px; left: 16px; z-index: 15; border: 1px solid #2c6647; background: #123524; color: #effaf2; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; }
+  .page.active { animation: pageIn .32s ease both; }
+  .page.leaving { animation: pageOut .18s ease both; }
+  @keyframes pageIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  @keyframes pageOut { to { opacity: 0; transform: translateY(10px) scale(.97); } }
+  #pageHome.active .tile { animation: tileIn .45s cubic-bezier(.2,.9,.3,1.3) both; }
+  @keyframes tileIn { from { opacity: 0; transform: translateY(24px) scale(.85); } }
+  .tile, .action-btn, .secondary-btn, .back-btn { transition: transform .12s; }
+  .tile:active, .action-btn:active, .secondary-btn:active, .back-btn:active { transform: scale(.95); }
+  .em { width: 1em; height: 1em; vertical-align: -.12em; object-fit: contain; }
+  .rocket-sky { height: 230px; }
+  .rocket-sky::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#fff8 1px, transparent 1.5px); background-size: 46px 46px; }
+  .rocket-sky.flying::before { animation: stars 1.2s linear infinite; }
+  @keyframes stars { to { background-position: -46px 46px; } }
+  .rocket-mult { position: absolute; top: 14px; left: 16px; }
+  #rocketEmoji { display: none; }
+  .fly-trail { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fly { position: absolute; left: 0; top: 0; width: 46px; height: 46px; font-size: 46px; line-height: 1; z-index: 3; }
+  .fly.boom { animation: boom .5s ease-out both; }
+  @keyframes boom { 50% { scale: 1.8; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+</style>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  // Якісні 3D-емодзі (Microsoft Fluent, відкрита ліцензія)
+  const names = { '🚀': 'Rocket', '💣': 'Bomb', '📋': 'Clipboard', '🎡': 'Ferris wheel', '🎁': 'Wrapped gift', '🎒': 'Backpack', '🎟': 'Admission tickets', '🧸': 'Teddy bear', '🌹': 'Rose', '💥': 'Collision' };
+  function emoji(node, ch) {
+    const n = names[ch];
+    const img = document.createElement('img');
+    img.className = 'em'; img.alt = ch;
+    img.onerror = () => img.replaceWith(ch);
+    img.src = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/' + encodeURIComponent(n) + '/3D/' + n.toLowerCase().replace(/ /g, '_') + '_3d.png';
+    node.replaceChildren(img);
+  }
+  document.querySelectorAll('.tile i, .case-icon, .wheel-center span, .prize-preview .prize-img, .currency-bar span[aria-hidden]').forEach((node) => {
+    const ch = node.textContent.trim();
+    if (names[ch]) emoji(node, ch);
+  });
+
+  // Політ ракети: з лівого нижнього кута вгору і вправо
+  const sky = document.querySelector('.rocket-sky'), mult = $('rocketMultText'), cash = $('rocketCashoutBtn');
+  sky.insertAdjacentHTML('beforeend', '<svg class="fly-trail"><path fill="none" stroke="#b7f05a" stroke-width="4" stroke-linecap="round"/></svg><div class="fly"></div>');
+  const path = sky.querySelector('path'), rocket = sky.querySelector('.fly');
+  emoji(rocket, '🚀');
+  let frame = 0, start = 0, progress = 0, flying = false;
+
+  function place(p, extra) {
+    const w = sky.clientWidth - 58, h = sky.clientHeight - 90;
+    const x = 6 + w * p, y = sky.clientHeight - 52 - h * Math.pow(p, 1.7);
+    const slope = Math.atan2(h * 1.7 * Math.pow(p, 0.7), w) * 180 / Math.PI;
+    rocket.style.transform = `translate(${x + extra}px, ${y - extra}px) rotate(${45 - slope}deg)`;
+    let d = '';
+    for (let i = 0; i <= 30; i++) {
+      const q = p * i / 30;
+      d += `${i ? 'L' : 'M'}${6 + w * q + 10} ${sky.clientHeight - 52 - h * Math.pow(q, 1.7) + 36}`;
+    }
+    path.setAttribute('d', p ? d : '');
+  }
+  function tick(now) {
+    progress = 1 - Math.exp(-(now - start) / 4500);
+    place(progress, Math.sin(now / 90) * 1.5);
+    frame = requestAnimationFrame(tick);
+  }
+  function stop() { cancelAnimationFrame(frame); flying = false; sky.classList.remove('flying'); }
+
+  new MutationObserver(() => {
+    if (cash.disabled || flying) return;
+    flying = true; start = performance.now();
+    rocket.getAnimations().forEach((a) => a.cancel());
+    rocket.classList.remove('boom'); emoji(rocket, '🚀');
+    sky.classList.add('flying'); frame = requestAnimationFrame(tick);
+  }).observe(cash, { attributes: true, attributeFilter: ['disabled'] });
+
+  new MutationObserver(() => {
+    if (mult.classList.contains('crashed')) { stop(); emoji(rocket, '💥'); rocket.classList.add('boom'); }
+    else if (mult.classList.contains('cashed')) {
+      stop();
+      const from = rocket.style.transform;
+      rocket.animate([{ transform: from }, { transform: `translate(${sky.clientWidth + 40}px, -60px)` }], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+    } else if (!flying) { rocket.getAnimations().forEach((a) => a.cancel()); emoji(rocket, '🚀'); place(0, 0); }
+  }).observe(mult, { attributes: true, attributeFilter: ['class'] });
+
+  place(0, 0);
+  // Ракета могла бути прихована під час запуску сторінки
+  $('tabRocketBtn').addEventListener('click', () => requestAnimationFrame(() => { if (!flying) place(progress = 0, 0); }));
+  new ResizeObserver(() => { if (!flying && !mult.classList.contains('cashed')) place(mult.classList.contains('crashed') ? progress : 0, 0); }).observe(sky);
+})();
+</script>
 </body>
 </html>
