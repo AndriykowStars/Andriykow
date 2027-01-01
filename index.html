@@ -765,6 +765,14 @@
           <button id="checkChannel2Btn" class="action-btn" type="button">Перевірити</button>
         </div>
       </div>
+      <div class="task-row">
+        <div><div class="task-name">Бот @FanConnect_bot</div><div class="task-desc">Партнерське посилання · запусти бота</div></div>
+        <button class="action-btn bot-task" type="button" style="width:auto" data-url="https://t.me/FanConnect_bot?start=_tgr_EzcmxJ83NDli">Перейти</button>
+      </div>
+      <div class="task-row">
+        <div><div class="task-name">Бот @xasaorf_bot</div><div class="task-desc">Партнерське посилання · запусти бота</div></div>
+        <button class="action-btn bot-task" type="button" style="width:auto" data-url="https://t.me/xasaorf_bot?start=_tgr_Uw6iGENhZjY6">Перейти</button>
+      </div>
       <div id="adsgramTaskMount"></div>
       <button id="skipAdsgramBtn" class="secondary-btn" type="button" style="margin-top:8px;">Пропустити завдання</button>
       <button id="watchAdBtn" class="action-btn" type="button" style="margin-top:8px;">Дивитись рекламу (+0.2 🌹)</button>
@@ -1704,5 +1712,14 @@ if (isInsideTelegram) mountAdsgramTask();
 })();
 </script>
 
+<script>
+document.querySelectorAll('.bot-task').forEach((b) => {
+  b.onclick = () => {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.initData) tg.openTelegramLink(b.dataset.url);
+    else window.open(b.dataset.url, '_blank', 'noopener');
+  };
+});
+</script>
 </body>
 </html>
